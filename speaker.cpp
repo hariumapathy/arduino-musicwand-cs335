@@ -44,6 +44,16 @@ void speakerWrite(const int16_t *samples) {
   }
 }
 
+#elif SPEAKER_OUTPUT == SPEAKER_NONE
+
+void speakerBegin() {
+  Serial.begin(115200);
+}
+
+void speakerWrite(const int16_t *) {
+  pace(SPEAKER_BLOCK * 1000000UL / SPEAKER_RATE);  // keep the same timing
+}
+
 #else
 #error "Unknown SPEAKER_OUTPUT"
 #endif
