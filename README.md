@@ -16,6 +16,24 @@ Find the port with `arduino-cli board list`. Stop `listen.sh` before uploading.
 The board sends raw audio over USB and SoX plays it. While in this mode, don't
 use `Serial.print`: any text would be mixed into the audio.
 
+### Windows
+
+One-time setup in PowerShell (needs Python and Git):
+
+    winget install ArduinoSA.CLI
+    arduino-cli core update-index
+    arduino-cli core install arduino:mbed_nano
+    py -m pip install pyserial sounddevice
+
+Reopen PowerShell after installing `arduino-cli`. Then, from this folder:
+
+    arduino-cli board list
+    arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p COM5 .
+    py listen.py
+
+Replace `COM5` with the port from `board list`. Close `listen.py` and any Serial
+Monitor before uploading, since only one program can use the port at a time.
+
 ## Real wired speaker
 
 In `speaker.h`, set `SPEAKER_OUTPUT` to `SPEAKER_MCP4725`, then upload. This needs
