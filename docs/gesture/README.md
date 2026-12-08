@@ -14,13 +14,14 @@ decided and why, and what to check before merging. Last updated 2026-12-08.
 | `tools/record.py`, `view.py`, `wandplot.py` | Record raw IMU data to `data/*.csv` and plot it | New |
 | `tools/simulate_detector.py` | Early Python prototype of the detector (superseded by `gesture.cpp` + host test) | New |
 | `tools/host_test/` | Compiles the real `gesture.cpp` on a PC and replays every recording through it | New |
-| `tools/sketches/imu_logger`, `imu_viewer`, `imu_check` | Helper sketches (raw data logger, plotter view, fast-read check) | New |
+| `tools/sketches/imu_logger`, `imu_viewer`, `imu_check`, `dac_test` | Helper sketches (raw data logger, plotter view, fast-read check, DAC wiring check + beep) | New |
 | `data/*.csv` | 59 raw IMU recordings (Hari 52, Jack 7); `data/live_tests/` = live detection logs | New |
 | `docs/hardware/` | Hardware guide, parts list, wiring + code architecture diagrams (written 12/8, nothing wired yet) | New, shared with audio side |
 | `docs/audio/EFFECT_OPTIONS.md` | Menu of possible audio effects + gesture mappings (proposal only, no code) | New, for Dylan |
 | `README.md` | Two lines pointing to these docs | Tiny |
 
-**Not changed:** `gesture.h`, `audio.h`, `audio.cpp`, `speaker.*`, the `.ino`, `gesture_fake.cpp`, song files.
+**Changed in the shared `.ino` (12/8, needs Dylan's review):** gesture names also print in the wired build (`SPEAKER_OUTPUT=2`), only while a Serial Monitor is open.
+**Not changed:** `gesture.h`, `audio.h`, `audio.cpp`, `speaker.*`, `gesture_fake.cpp`, song files.
 So merging should not conflict with audio work unless someone else edited `gesture.cpp` or `README.md`.
 
 Arduino only compiles the sketch's top folder (and `src/`), so `tools/sketches/*` are NOT built into the wand

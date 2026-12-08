@@ -142,3 +142,12 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Wrote EFFECT_OPTIONS.md: 15 effects (volume, pause, filters, echo, reverb, speed, bitcrush, ...) with how each
   changes the sample numbers, difficulty, memory, CPU estimate, and 3 example gesture mappings. Not decided.
 - Songs: stored in song_data.h (compiled into flash), ~50 s fits; SD only for longer. Use public-domain / CC music.
+- Songs: stored in song_data.h (compiled into flash), ~50 s fits; SD only for longer. Use public-domain / CC music.
+
+### 12/8 (night): wiring done, first sound test
+- Hari wired board -> MCP4725 -> PAM8302 (powered from 3V3) -> speaker. Wired build gave no sound.
+- New helper sketch `tools/sketches/dac_test` (repo): I2C scan + 440 Hz beep. On the board: DAC found at 0x62
+  (matches speaker.cpp), so board -> DAC (power, SDA/SCL) works. Remaining suspects: DAC VOUT -> amp A+,
+  amp GND/A-, amp volume pot, speaker on the amp's + / - screw terminals.
+- `.ino` changed (Hari approved, Dylan to review): gesture names now also print in the wired build
+  (only while a Serial Monitor is open). Builds for modes 1/2/3 compile; wired printing not yet tried on the board.

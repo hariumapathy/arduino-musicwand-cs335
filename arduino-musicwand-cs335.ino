@@ -3,10 +3,16 @@
 #include "gesture.h"
 #include "speaker.h"
 
+// Text over USB is allowed unless the audio itself goes over USB (laptop mode).
+#define CAN_PRINT (SPEAKER_OUTPUT != SPEAKER_LAPTOP)
+
 static int16_t block[SPEAKER_BLOCK];
 static bool sensorOk = false;
 
 void setup() {
+#if SPEAKER_OUTPUT == SPEAKER_MCP4725
+  Serial.begin(115200);  // wired mode: USB is free for text (the other modes start it in speakerBegin)
+#endif
   speakerBegin();
   audioBegin();
   sensorOk = gestureBegin();
@@ -18,16 +24,19 @@ void loop() {
 
   if (event.type != Gesture::None) {
     audioOnGesture(event);
-#if SPEAKER_OUTPUT == SPEAKER_NONE
-    const char *names[] = {"none", "flick up", "flick down", "shake"};
-    Serial.println(names[(int)event.type]);
-    // Serial.println(event.strength);
+#if CAN_PRINT
+    // Only print while a Serial Monitor is open, so nothing waits on USB.
+    if (Serial) {
+      const char *names[] = {"none", "flick up", "flick down", "shake"};
+      Serial.println(names[(int)event.type]);
+      // Serial.println(event.strength);
+    }
 #endif
   }
 
-#if SPEAKER_OUTPUT == SPEAKER_NONE
+#if CAN_PRINT
   static uint32_t lastWarning = 0;
-  if (!sensorOk && millis() - lastWarning > 1000) {
+  if (!sensorOk && Serial && millis() - lastWarning > 1000) {
     lastWarning = millis();
     Serial.println("sensor failed to start");
   }
