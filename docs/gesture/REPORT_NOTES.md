@@ -77,3 +77,22 @@ Each entry: problem -> what we measured -> options -> what we chose and why -> r
   only once the wrist has calmed down (|gy| below ~200 deg/s for a moment), so a swing back can never start a new
   flick; (c) after a flick, require a bigger peak for the opposite direction for a short time.
 - **Open:** more trials, especially by other people (Dylan, others), and harder "other" motion.
+
+## 2026-12-08: Tried "wait for the wrist to calm down" after a flick: rejected
+- **Idea:** after the 500 ms cooldown, re-arm only once |gy| < 200 deg/s for 80 ms (max wait 1.5 s), so the swing
+  back after a fast flick up cannot start a false flick down.
+- **Result on the 59 recordings:** worse. 1 wrong file (a flick up turned into a flick down) and 2 real flick ups missed.
+- **Why (replayed with event times):** at fast pacing the next real flick often starts ~80 ms *before* the cooldown
+  ends. "Still moving" then blocks the real flick, and the detector re-arms in the short calm moment between that
+  flick and its swing back, so the swing back becomes a false flick down: the exact error we wanted to remove.
+  Lesson: "is the wrist moving?" cannot tell a new real flick from a swing back.
+- **Also checked, a longer cooldown:** 600 ms -> 2 wrong files, 700 ms -> 3, 800 ms -> 7 (it misses real fast flicks).
+- **Candidate instead (not yet approved):** for 1 s after a flick, a flick in the OPPOSITE direction must be at
+  least 80% as strong as the previous one. Same direction is unaffected. On the recordings: 0 wrong (no change).
+  On the live log it blocks all 3 stray downs (they were 52%, 68%, 73% of the preceding up). Downside: a deliberate
+  quick up-then-down needs a down at least 80% as strong as the up (Hari's downs are usually stronger than his ups, so
+  up->down is likely fine; quick down->up is the risky direction). The recordings have no alternating up/down
+  sequences, so this downside is untested.
+- **Decision (Hari, 12/8):** do not implement the opposite-direction rule for now. Keep the 500 ms cooldown.
+  Next: record more data and test live with other people to see where it actually fails. Fallback if the stray
+  flick down stays rare: tell users to flick firmly and leave a short pause between flicks.

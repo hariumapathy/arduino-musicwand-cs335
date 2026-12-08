@@ -56,6 +56,7 @@ Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every l
 | 12/8 | Detector stays in `gesture.cpp` (clear ownership, PC replay test) |
 | 12/8 | Gyro read directly over I2C at 400 kHz, library only for setup: 5.5 ms -> 0.65 ms per call |
 | 12/8 | Skipped library cross-axis correction accepted (measured <= ~18 dps at gz = 1000) |
+| 12/8 | Stray flick down: no fix yet; gather data first ("wait for calm" tried and rejected) |
 | 12/8 | Work lives on `gesture-detection` until Hari and Dylan review and merge |
 
 ## Test status (2026-12-08)
@@ -65,7 +66,8 @@ Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every l
   Arduino_BMI270_BMM150 1.2.4).
 - Real board: ~99 gyro samples/s, slowest gestureRead 0.65 ms. First live test by Hari: decent for a first try.
 - **Known issue:** in a fast series of flick ups (~0.7 s apart) a stray flick down sometimes appears (likely the
-  wrist's swing back after the cooldown). Fix options in `REPORT_NOTES.md`; not decided.
+  wrist's swing back after the cooldown). Two fixes were tried/measured and not adopted (see `REPORT_NOTES.md`).
+  Plan: more data and live tests with other people first; fallback = tell users to flick firmly with short pauses.
 - Not yet tested: other people live, hard "other" motion (walking, waving, twisting), the full loop with the wired
   DAC + speaker (audioRender and DAC write times unmeasured).
 

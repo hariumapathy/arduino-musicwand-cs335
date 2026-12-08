@@ -25,6 +25,7 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 | 12/8 | Detector stays in `gesture.cpp` (not a .ino). | Clear ownership, shared contract `gesture.h`, PC replay test compiles the same file. |
 | 12/8 | Read the gyro directly over I2C at 400 kHz; library only starts the sensor. | Library read took 5.5 ms per call, wired audio needs < 2 ms. Now 0.65 ms. Details in REPORT_NOTES.md. |
 | 12/8 | Accept the fast read without the cross-axis correction. | imu_check: at most ~17-18 dps difference at gz = 1000 dps. |
+| 12/8 | Stray flick down after fast flick ups: no fix yet. "Wait for calm" tried and rejected (worse on recordings); opposite-direction rule not adopted. Gather more data / live tests with others first; fallback = instruct users to flick firmly with short pauses. | Evidence in REPORT_NOTES.md. |
 | 12/8 | Gesture work lives on branch `gesture-detection` until Hari and Dylan review and merge. | Hari's call. |
 
 ## Open decisions (see GESTURE_NOTES.md)
@@ -117,3 +118,9 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   (~0.72 s apart): likely the swing back after the 500 ms cooldown. Fix options in REPORT_NOTES.md; not decided.
 - gesture_test.py fix: events CSV rows are now written to disk immediately (the first run's CSV was empty).
 - Pushed branch `gesture-detection` with the docs, tools, recordings (CSV) and this log under `docs/gesture/`.
+
+### 12/8 (late): stray flick-down fix attempt
+- Tried "wait for the wrist to calm down" after a flick: worse on the recordings (1 wrong file, 2 missed flicks). Reverted.
+- Longer cooldown also worse (600/700/800 ms -> 2/3/7 wrong files). Opposite-direction rule looked fine on data but
+  was not adopted (Hari): first record more data and test live with other people.
+- Next: live tests with other people; record some deliberate up/down/up/down sequences (none exist yet).
