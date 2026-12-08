@@ -24,6 +24,9 @@
 #include <Arduino_BMI270_BMM150.h>
 #include <math.h>
 #include <stdint.h>
+#ifndef REPLAY_BUILD
+#include <Wire.h>  // I2C: the 2-wire bus the board uses to talk to its sensors
+#endif
 
 // Debug text is only allowed when no audio is going over USB and -DGESTURE_DEBUG is set.
 #if defined(GESTURE_DEBUG)
@@ -260,6 +263,67 @@ void debugPrint(uint32_t readUs, bool gotSample) {
 }
 #endif
 
+// ---- Fast gyro read -----------------------------------------------------------
+// The IMU library is used to START the sensor (IMU.begin() does the hard setup).
+// For the reads we talk to the sensor chip ourselves, because the library's reads
+// are slow (~5 ms: it waits 450 us after every register read, and does 3 reads).
+// The audio needs gestureRead() to stay under ~2 ms. This read takes ~0.5 ms.
+//
+// The sensor (BMI270) is a chip on the board's internal I2C bus, called Wire1.
+// Its "registers" are numbered memory slots we can read:
+//   0x1D  INT_STATUS_1: bit 0x40 is 1 when a new gyro sample is ready (reading it resets it)
+//   0x12..0x17  the newest gyro sample: x, y, z, each 2 bytes, low byte first
+#ifndef REPLAY_BUILD  // on the PC replay test there is no I2C bus: use the stand-in IMU instead
+const uint8_t BMI270_ADDR = 0x68;      // the sensor's I2C address on this board
+const uint8_t REG_INT_STATUS_1 = 0x1D;
+const uint8_t REG_GYRO_DATA = 0x12;
+const uint8_t GYRO_READY_BIT = 0x40;
+const float RAW_PER_DPS = 16.384f;     // +-2000 dps range: 32768 raw units / 2000 dps
+
+// Read `count` bytes starting at register `reg`. Returns false on an I2C error.
+bool readRegisters(uint8_t reg, uint8_t *out, uint8_t count) {
+  Wire1.beginTransmission(BMI270_ADDR);  // "sensor, listen"
+  Wire1.write(reg);                      // "I want register reg"
+  if (Wire1.endTransmission(false) != 0) return false;  // false = keep the bus for the read
+  if (Wire1.requestFrom(BMI270_ADDR, count) != count) return false;  // "send me count bytes"
+  for (uint8_t i = 0; i < count; i++) out[i] = Wire1.read();
+  return true;
+}
+
+// If a new gyro sample is ready, put it in gx, gy, gz (dps) and return true.
+bool readGyroFast(float &gx, float &gy, float &gz) {
+  uint8_t status;
+  if (!readRegisters(REG_INT_STATUS_1, &status, 1)) return false;
+  if (!(status & GYRO_READY_BIT)) return false;  // no new sample yet
+
+  uint8_t b[6];
+  if (!readRegisters(REG_GYRO_DATA, b, 6)) return false;
+  int16_t rawX = (int16_t)(b[0] | (b[1] << 8));  // glue low byte + high byte into one number
+  int16_t rawY = (int16_t)(b[2] | (b[3] << 8));
+  int16_t rawZ = (int16_t)(b[4] | (b[5] << 8));
+
+  // Same axis directions as the library uses on the Nano 33 BLE (so the recordings,
+  // which were made with the library, still match): the chip sits rotated on the board.
+  gx = -rawY / RAW_PER_DPS;
+  gy = -rawX / RAW_PER_DPS;
+  gz = rawZ / RAW_PER_DPS;
+  return true;
+}
+
+bool startSensor() {
+  if (!IMU.begin()) return false;
+  Wire1.setClock(400000);  // 400 kHz I2C instead of 100 kHz (all sensors on Wire1 support it)
+  return true;
+}
+#else
+bool readGyroFast(float &gx, float &gy, float &gz) {
+  if (!IMU.gyroscopeAvailable()) return false;
+  IMU.readGyroscope(gx, gy, gz);
+  return true;
+}
+bool startSensor() { return IMU.begin(); }
+#endif
+
 }  // namespace
 
 bool gestureBegin() {
@@ -272,7 +336,7 @@ bool gestureBegin() {
   lastShakePatternT = 0;
   quietUntil = 0;
   note = nullptr;
-  return IMU.begin();
+  return startSensor();
 }
 
 GestureEvent gestureRead() {
@@ -284,9 +348,8 @@ GestureEvent gestureRead() {
 
   // Take at most one new sample per call, so this always returns quickly.
   // (The sensor makes a new reading about every 10 ms; we are called every ~8 ms.)
-  if (IMU.gyroscopeAvailable()) {
-    float gx, gy, gz;  // degrees per second
-    IMU.readGyroscope(gx, gy, gz);
+  float gx, gy, gz;  // degrees per second
+  if (readGyroFast(gx, gy, gz)) {
     gotSample = true;
     if (gestureEnabled()) {
       event.type = process(millis(), gy, gz);
