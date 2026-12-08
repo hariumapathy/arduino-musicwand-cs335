@@ -45,6 +45,7 @@ Play the audio with `./listen.sh` (macOS) or `py listen.py` (Windows).
 | Audio   | `audio.cpp`, `*_source.*`, song data | simulated gestures  |
 
 Gesture side docs, decisions, tools and recordings: [`docs/gesture/README.md`](docs/gesture/README.md).
+Hardware guide (parts, pins, power, wiring + code diagrams): [`docs/hardware/HARDWARE_GUIDE.md`](docs/hardware/HARDWARE_GUIDE.md). Audio effect options (not decided): [`docs/audio/EFFECT_OPTIONS.md`](docs/audio/EFFECT_OPTIONS.md).
 
 `gesture.h` is the contract between the two. It, `audio.h` and the `.ino` are
 shared: agree before changing them.

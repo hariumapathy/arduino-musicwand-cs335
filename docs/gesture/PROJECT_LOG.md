@@ -124,3 +124,21 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Longer cooldown also worse (600/700/800 ms -> 2/3/7 wrong files). Opposite-direction rule looked fine on data but
   was not adopted (Hari): first record more data and test live with other people.
 - Next: live tests with other people; record some deliberate up/down/up/down sequences (none exist yet).
+
+### 12/8 (night): hardware guide
+- Parts in hand: Adafruit PAM8302 (genuine), 4 ohm 3 W speaker (HIBOX3070-K), Soldered 333050 microSD breakout,
+  MCP4725, battery packs, buttons/resistors. microSD card coming.
+- Wrote HARDWARE_GUIDE.md (each part, pins, power, wiring checklist, first power-up steps) and diagrams/
+  wiring_diagram.svg + architecture_diagram.svg. Updated PARTS_LIST.md and CLAUDE_CONTEXT/01.
+- Findings from the makers' docs: amp VIN 2.0-5.5 V (3 x AA = 4.5 V fine; 4 x AA alkaline and 9 V are NOT);
+  Nano's 5V pin is off by default; the SD breakout is sold as 5 V but its data pins follow VCC, so power it
+  from 3V3 (UNVERIFIED that it works at 3.3 V).
+- Open decisions (Hari + Dylan): amp power (3V3 vs battery), use the SD card or keep the song in flash, button use.
+- Nothing wired or tested yet.
+
+### 12/8 (night): audio effect options
+- Checked the audio code: no real effects yet (a gesture plays a 0.4 s placeholder tone). MIDI source has
+  setTempo/setPitch but nothing calls them; the recording supports neither.
+- Wrote EFFECT_OPTIONS.md: 15 effects (volume, pause, filters, echo, reverb, speed, bitcrush, ...) with how each
+  changes the sample numbers, difficulty, memory, CPU estimate, and 3 example gesture mappings. Not decided.
+- Songs: stored in song_data.h (compiled into flash), ~50 s fits; SD only for longer. Use public-domain / CC music.
