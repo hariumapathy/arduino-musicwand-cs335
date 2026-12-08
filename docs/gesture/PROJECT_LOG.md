@@ -1,0 +1,119 @@
+# Music Wand project log (CS335)
+
+> Copy of Hari's working log (kept in Hari's local project folder). Paths in older entries refer to that folder:
+> `firmware_drafts/`, `imu_*` sketches and `logs/` there correspond to `gesture.cpp`, `tools/sketches/` and
+> `data/live_tests/` in this repo.
+
+Team: Hari Umapathy (gestures), Dylan Sommer (sound and hardware, to confirm with Dylan).
+Demo: Thu 12/17/2026. Written report due later that week.
+Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5H9t3C4
+
+## Decisions made
+
+| Date | Decision | Why |
+|---|---|---|
+| 12/6 | Use the board's built-in IMU for now (layout P1). | Simplest mental model. Revisit only if the layout gets in the way. |
+| 12/6 | Make sound on the device: MCP4725 DAC, then a PAM8302 mono amp, then an 8 ohm speaker. | Answers the professor's comment that the laptop made the board look like an input device. |
+| 12/6 | Keep the DFPlayer Mini as an optional fallback. Choose the sound path at the Wed 12/9 checkpoint. | The DFPlayer can only do volume, 6 EQ presets and track control, so it is a remote control, not a sound engine. |
+| 12/6 | Lean toward one board for gestures plus audio. Test at the Wed 12/9 checkpoint. | The arithmetic says the processor has room. The risk is audio timing, not speed. |
+| 12/6 | Minimum gestures: flick up, flick down, shake/wiggle. Stretch: tilt, then soft versus strong strength. | Hari's call. |
+| 12/6 | Development setup: board on a small breadboard, held with the USB connector facing the body. | Hari's call, subject to change. If the setup changes, redo the axis map. |
+| 12/6 | Shake is side to side only. | Does not collide with flick up and flick down. |
+| 12/6 | Flick up and down are detected with the gyroscope (wrist rotation). The accelerometer stays available. | A flick is mostly a wrist rotation. Confirm with the plots. |
+| 12/6 | A flick waits about 200 ms before firing, to rule out a shake. Accuracy over speed. | Hari's call. |
+| 12/6 | No hold-to-gesture button for the proof of concept. Reconsider soon. | Keeps the first version simple. |
+| 12/8 | Detector stays in `gesture.cpp` (not a .ino). | Clear ownership, shared contract `gesture.h`, PC replay test compiles the same file. |
+| 12/8 | Read the gyro directly over I2C at 400 kHz; library only starts the sensor. | Library read took 5.5 ms per call, wired audio needs < 2 ms. Now 0.65 ms. Details in REPORT_NOTES.md. |
+| 12/8 | Accept the fast read without the cross-axis correction. | imu_check: at most ~17-18 dps difference at gz = 1000 dps. |
+| 12/8 | Gesture work lives on branch `gesture-detection` until Hari and Dylan review and merge. | Hari's call. |
+
+## Open decisions (see GESTURE_NOTES.md)
+
+- What each gesture does to the sound.
+- Tilt (stretch) and soft versus strong strength (stretch).
+- The actual threshold numbers. They come from the plots and recorded trials.
+- Whether to add a hold-to-gesture button, and a quick calibration step, later.
+
+## Log
+
+### 12/4
+- Read the proposal and the professor's feedback. Professor wants the project self-contained: IMU on the wand, board on the forearm, sound generated on the board.
+- Built the shared doc: concepts, gesture options, sound options, parts, plan 12/4 to 12/17, decisions.
+
+### 12/6
+- Cleared up: real-time effects are possible in principle. They were ruled out for schedule and risk, not because they are impossible.
+- Learned the kit has an Arduino Nano 33 BLE Sense Rev2 and an MCP4725 DAC.
+- Explained the DFPlayer Mini and the DAC path. Chose speaker and amp to order (see PARTS_LIST.md).
+- Wrote the first IMU sketch: imu_viewer/imu_viewer.ino (not yet run on hardware).
+- Hari chose the gesture setup (see the decisions table above).
+- Discussed whether thresholds tuned by one person work for others. Plan: record several people, tune on one, test on the others, keep margin, and give the user instant sound feedback. Details in GESTURE_NOTES.md.
+- The Arduino Serial Plotter cannot scroll, so wrote a recorder: imu_logger sketch plus tools/record.py and tools/view.py (see HOW_TO_RECORD.md). The Python scripts were tested against a fake serial port, not the real board.
+
+### 12/8
+- Recorded 33 files (flick_up 7, flick_down 8, shake 6, rest 6, other 6). Reviewed them: data is clean and repeatable. Flick up and down separate by the sign of gy, shake shows up on gz, rest and other stay far below the gestures. Numbers are in GESTURE_NOTES.md.
+- Found: the accelerometer clips at +-4 g on flicks and shakes (so the gyro is the right sensor), and the real sampling rate is about 67 Hz, not 100.
+- Gaps: "other" motion is too gentle, there are only about 3 flicks per file, and there is no data from other people yet.
+
+## Unverified / open questions
+
+- Does the second kit also have a Rev2 board?
+- The amp's Amazon listing (B0H3467G81) could not be read. It may be a generic copy of the Adafruit PAM8302.
+- Achievable DAC sample rate and CPU load are unmeasured. Plan is about 8 kHz.
+- I2S on this board is unconfirmed, so it is not part of the plan.
+- Can the board's 3.3 V pin power the amp at loud volume? Not checked.
+- The imu_viewer and imu_logger sketches have only been syntax-checked against stand-in libraries, not compiled with the real Arduino core or run on the board.
+- record.py has not been run against the real board. Windows port detection is untested.
+- (resolved 12/8) The GitHub repo is readable now; it holds the gesture/audio contract and the audio side.
+
+## Next steps
+
+0. (12/8) Record harder 'other' motion, gentle and hard flicks, and get Dylan's recordings. Then write the first detector sketch.
+
+1. Install the Arduino IDE board package (Arduino Mbed OS Nano Boards) and the Arduino_BMI270_BMM150 library.
+2. Upload imu_logger, then follow HOW_TO_RECORD.md: record flick_up, flick_down, shake, rest and other for Hari.
+3. Look at the plots (tools/view.py) and fill in the axis map and measurement tables in GESTURE_NOTES.md.
+4. Order the speaker and amp (check delivery by Wed 12/9). Ask the makerspace for a capacitor, soldering iron and screwdriver.
+5. Wed 12/9 checkpoint: tone through the speaker, plus a shake detector running at the same time. Listen for clicks.
+
+### 12/8 (night): second data review
+- 59 recordings (Hari 52, Jack 7). Replay detector (tools/simulate_detector.py): all flicks right direction (Hari 70, Jack 19), all 12 shake files found, 0 false triggers on 23 rest/other files. Details in GESTURE_NOTES.md.
+- PROPOSED (awaiting Hari + Dylan): flick threshold 500, gz-dominance check, shake = 4 alternating gz peaks, one event per burst.
+- Next: harder "other" data, more Jack/Dylan flicks (esp. flick_down), then write the Arduino detector sketch.
+
+### 12/8 (late night): detector draft + handoff
+- Read the repo: `gesture.h` contract (gestureRead every ~8 ms, < 2 ms, report once), audio side with laptop-speaker path, MCP4725 path untested.
+- Wrote the detector inside `gesture.cpp` only (draft in firmware_drafts/gesture.cpp): wait-and-confirm flicks, 4-swing shake, cooldowns, thresholds in one `cfg` block, optional debug output (-DGESTURE_DEBUG).
+- Tested the real file on a PC against all 59 recordings (tools/host_test): 59/59 files correct. Not compiled with the real Arduino core and not run on the board.
+- Hari corrected: counts in recordings are approximate; continuous shake, rest and other have no count.
+- Created CLAUDE.md + CLAUDE_CONTEXT/ so Claude Code can pick up from this folder (clone the repo inside it).
+
+### 12/8 (Claude Code session): detector in the repo, first run on the real board
+- Repo was already cloned in `arduino-musicwand-cs335/`. Copied the detector into its `gesture.cpp` (logic unchanged
+  from the draft; `firmware_drafts/gesture.cpp` now mirrors it). Debug output improved: settings banner on connect,
+  timestamped decisions with peak gy/gz, why a flick was ignored, slowest read + gyro samples/s every 5 s.
+- Answered: `.cpp` files are fine. A sketch is a folder; all `.ino`/`.cpp` in it compile together. Kept as `.cpp`
+  (clear ownership + PC replay test). See GESTURE_CODE_WALKTHROUGH.md section 0.
+- Compiled with the real core (arduino:mbed_nano 4.6.0, Arduino_BMI270_BMM150 1.2.4, the IDE's bundled arduino-cli):
+  debug, laptop-speaker and fake-gesture builds all compile. PC replay (WSL g++): 59 files, 0 wrong.
+- Uploaded to the real board (COM6). It runs: prints settings, **~98 gyro samples/s** (so the 67 Hz in the recordings
+  came from the logger sketch, not the sensor).
+- Found: slowest `gestureRead()` ~5.5 ms (contract says < 2 ms). Cause: the IMU library waits 450 us after each register
+  read (advanced power-save) + 100 kHz I2C. Measured: 400 kHz I2C -> ~3 ms; direct register read -> 0.44 ms.
+  Hari: a few ms is fine for the first draft, keep it basic. Nothing changed; revisit when audio runs alongside.
+- New: `tools/gesture_test.py` (free + guided mode, logs to `logs/`), `GESTURE_CODE_WALKTHROUGH.md` (line by line).
+- NOT yet done: live gestures by a person on the board. Repo changes are not committed.
+
+### 12/8 (Claude Code, later): fast gyro read
+- Hari: wiring the speaker soon, audio stutter is a concern -> speed up the loop.
+- gesture.cpp now reads the gyro registers directly at 400 kHz (IMU.begin() still does the setup). On the board:
+  slowest gestureRead 0.65 ms (was 5.5 ms), ~99 samples/s. PC replay 59/59. All builds compile incl. the DAC build.
+- New: `imu_check/imu_check.ino` (one-off: compare fast read vs library while moving), `REPORT_NOTES.md`
+  (dated decisions with evidence, for the report). Walkthrough section 3.7 explains the fast read line by line.
+- Open: run imu_check while shaking; live gesture test; measure audioRender + DAC timing once wired.
+
+### 12/8 (night): first live test + push
+- imu_check (Hari): fast read vs library differs at most ~17-18 dps at gz = 1000. Accepted.
+- Live test (Hari, gesture_test.py): decent for a first try. Issue: stray flick down in a rapid series of flick ups
+  (~0.72 s apart): likely the swing back after the 500 ms cooldown. Fix options in REPORT_NOTES.md; not decided.
+- gesture_test.py fix: events CSV rows are now written to disk immediately (the first run's CSV was empty).
+- Pushed branch `gesture-detection` with the docs, tools, recordings (CSV) and this log under `docs/gesture/`.

@@ -1,0 +1,59 @@
+   0.501    [gesture] detector settings:
+   0.503    [gesture]   flick: |gy| > 500.00 dps, decide after 200 ms, cooldown 500 ms
+   0.504    [gesture]   shake: 4 alternating swings beyond 250.00 dps within 600 ms
+   0.506    [gesture] status: slowest gestureRead 764 us, gyro samples/s 98.53
+  24.059    [gesture] t=262076 ms  FLICK UP  (biggest gy 1167.30, biggest |gz| 217.22 dps)
+  24.060  flick up
+  24.899    [gesture] t=262920 ms  FLICK UP  (biggest gy 1050.60, biggest |gz| 133.91 dps)
+  24.900  flick up
+  25.029    [gesture] status: slowest gestureRead 565 us, gyro samples/s 98.46
+  25.624    [gesture] t=263639 ms  FLICK DOWN  (biggest gy -543.70, biggest |gz| 151.25 dps)
+  25.624  flick down
+  26.331    [gesture] t=264349 ms  FLICK UP  (biggest gy 1050.96, biggest |gz| 116.70 dps)
+  26.331  flick up
+  27.066    [gesture] t=265084 ms  FLICK DOWN  (biggest gy -717.22, biggest |gz| 66.22 dps)
+  27.067  flick down
+  27.824    [gesture] t=265841 ms  FLICK UP  (biggest gy 1010.68, biggest |gz| 175.23 dps)
+  27.825  flick up
+  28.572    [gesture] t=266591 ms  FLICK UP  (biggest gy 1007.51, biggest |gz| 203.06 dps)
+  28.573  flick up
+  30.033    [gesture] status: slowest gestureRead 632 us, gyro samples/s 98.50
+  47.615    [gesture] t=285636 ms  FLICK UP  (biggest gy 1257.51, biggest |gz| 278.50 dps)
+  47.615  flick up
+  48.374    [gesture] t=286394 ms  FLICK DOWN  (biggest gy -912.48, biggest |gz| 160.10 dps)
+  48.375  flick down
+  49.458    [gesture] t=287477 ms  FLICK UP  (biggest gy 1111.15, biggest |gz| 220.70 dps)
+  49.458  flick up
+  50.055    [gesture] status: slowest gestureRead 712 us, gyro samples/s 98.86
+  50.182    [gesture] t=288203 ms  FLICK UP  (biggest gy 1115.11, biggest |gz| 227.78 dps)
+  50.182  flick up
+  50.942    [gesture] t=288961 ms  FLICK UP  (biggest gy 1026.18, biggest |gz| 172.91 dps)
+  50.943  flick up
+  54.092    [gesture] t=292112 ms  FLICK UP  (biggest gy 696.35, biggest |gz| 195.25 dps)
+  54.093  flick up
+  55.063    [gesture] status: slowest gestureRead 563 us, gyro samples/s 98.48
+  55.351    [gesture] t=293368 ms  FLICK UP  (biggest gy 711.18, biggest |gz| 97.05 dps)
+  55.351  flick up
+  56.066    [gesture] t=294086 ms  FLICK UP  (biggest gy 771.12, biggest |gz| 99.06 dps)
+  56.066  flick up
+  56.786    [gesture] t=294805 ms  FLICK UP  (biggest gy 637.27, biggest |gz| 146.12 dps)
+  67.943    [gesture] t=305963 ms  SHAKE (alternating side-to-side swings)
+  67.943  shake
+  68.770    [gesture] t=306792 ms  shake burst over
+  68.952    [gesture] t=306974 ms  SHAKE (alternating side-to-side swings)
+  68.952  shake
+  70.074    [gesture] status: slowest gestureRead 561 us, gyro samples/s 98.80
+  70.153    [gesture] t=308174 ms  shake burst over
+  70.178    [gesture] t=308198 ms  SHAKE (alternating side-to-side swings)
+  70.178  shake
+  71.257    [gesture] t=309280 ms  shake burst over
+  71.264    [gesture] t=309287 ms  SHAKE (alternating side-to-side swings)
+  71.264  shake
+  72.148    [gesture] t=310172 ms  shake burst over
+  75.082    [gesture] status: slowest gestureRead 655 us, gyro samples/s 98.26
+ 710.521    [gesture] status: slowest gestureRead 602 us, gyro samples/s 98.90
+ 715.526    [gesture] status: slowest gestureRead 562 us, gyro samples/s 98.66
+ 716.894    [gesture] t=954941 ms  FLICK UP  (biggest gy 604.37, biggest |gz| 241.27 dps)
+ 716.894  flick up
+ 717.623    [gesture] t=955668 ms  FLICK UP  (biggest gy 501.22, biggest |gz| 323.67 dps)
+ 717.623  flick up
