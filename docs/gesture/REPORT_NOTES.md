@@ -96,3 +96,9 @@ Each entry: problem -> what we measured -> options -> what we chose and why -> r
 - **Decision (Hari, 12/8):** do not implement the opposite-direction rule for now. Keep the 500 ms cooldown.
   Next: record more data and test live with other people to see where it actually fails. Fallback if the stray
   flick down stays rare: tell users to flick firmly and leave a short pause between flicks.
+
+## 12/9 - DAC write too slow for 8 kHz audio (measurement)
+Evidence: `tools/sketches/dac_timing` on the board. Adafruit `setVoltage` ~190 us per sample, raw `Wire` 2-byte
+write ~135 us; 8 kHz needs < 125 us including the rest of the loop. Raising the I2C clock to 1 MHz changed nothing,
+so the cost is library overhead per transaction. Symptom: scratchy, broken-up sound after the amp was fixed.
+Decision: pending (options: direct I2C hardware access, lower sample rate, PWM output).

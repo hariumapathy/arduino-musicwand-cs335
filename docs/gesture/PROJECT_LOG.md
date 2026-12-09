@@ -170,3 +170,15 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   `data/*.png` (59 plots, ~10 MB).
 - The old local folder's docs/tools/sketches/data were already in the repo (same or newer); the repo copies are now
   the only ones. Old local README dropped (replaced by the README file map).
+
+## 12/9: amp re-soldered, sound works but scratchy
+- After re-soldering the amp, the speaker plays, but the song sounds scratchy.
+- Measured with new `tools/sketches/dac_timing` (board, 2000 writes each, repeated 4x):
+  - `dac.setVoltage(...)` as speaker.cpp uses it: average ~185-193 us, slowest ~210-300 us.
+  - Raw 2-byte "fast mode" write through `Wire`: average ~135 us, slowest ~160-180 us. 1 MHz clock: no change.
+  - Budget at 8 kHz: 125 us per sample, and gestureRead + audioRender also need time.
+- Conclusion: the DAC cannot be fed fast enough through the Arduino `Wire` library, so samples come late, the
+  pacing code keeps resetting, and the sound breaks up (and likely plays slower/lower than it should).
+  The bottleneck is per-write software overhead (~70-100 us), not the I2C clock.
+- Options proposed to Hari + Dylan (not decided): drive the I2C hardware directly (keep DAC and 8 kHz),
+  lower the sample rate, or switch to PWM output + RC filter (drop the DAC).
