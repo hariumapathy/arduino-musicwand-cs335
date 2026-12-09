@@ -1,0 +1,46 @@
+# tools/
+
+Helpers for building and testing the wand. None of this is part of the wand program.
+Python tools need `pip install pyserial matplotlib`. Close the Serial Monitor before running one:
+only one program can use the board's port at a time.
+
+## Python tools (run on the laptop)
+
+| File | What it does | Board must be running |
+|---|---|---|
+| `record.py` | Records raw motion data and saves it as a CSV in `data/` | `sketches/imu_logger` |
+| `view.py` | Opens a recording in a zoomable plot window | nothing (works on saved files) |
+| `wandplot.py` | Shared plotting code used by `record.py` and `view.py`; not run directly | - |
+| `gesture_test.py` | Shows and logs the gestures the board detects; `--guided` counts hits and misses | the wand program built with `-DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG` |
+| `simulate_detector.py` | Early Python version of the detector (12/8). Kept for the report; replaced by `host_test/` | nothing |
+
+Examples (PowerShell, from the repo folder):
+
+    python tools/record.py --person Hari
+    python tools/view.py data/Hari_flick_up_20261207_101500.csv
+    python tools/gesture_test.py --person Hari --guided
+
+## host_test/ (PC test of the real detector)
+
+Compiles the real `gesture.cpp` on the PC and replays every recording in `data/` through it, so detector changes
+can be checked without the board. `stubs/` holds tiny fake versions of the Arduino and IMU libraries.
+Needs `g++` (WSL, macOS or Linux):
+
+    sh tools/host_test/run_host_test.sh . data
+
+Expected last line: `files with a wrong result: 0`.
+
+## sketches/ (small separate Arduino programs)
+
+Each folder is its own program: upload it on its own, then upload the wand program again afterwards.
+
+| Sketch | What it is for |
+|---|---|
+| `imu_viewer` | Step 1: watch the motion data live in the Serial Plotter |
+| `imu_logger` | Step 2: streams motion data for `record.py` |
+| `imu_check` | One-off check that the fast gyro read in `gesture.cpp` matches the library |
+| `dac_test` | Sound-path wiring check: finds the DAC, then beeps 440 Hz (2 s on, 1 s off) |
+
+Upload one (replace the folder name and port):
+
+    arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p COM6 tools/sketches/dac_test

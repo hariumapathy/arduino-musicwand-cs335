@@ -16,9 +16,10 @@ decided and why, and what to check before merging. Last updated 2026-12-08.
 | `tools/host_test/` | Compiles the real `gesture.cpp` on a PC and replays every recording through it | New |
 | `tools/sketches/imu_logger`, `imu_viewer`, `imu_check`, `dac_test` | Helper sketches (raw data logger, plotter view, fast-read check, DAC wiring check + beep) | New |
 | `data/*.csv` | 59 raw IMU recordings (Hari 52, Jack 7); `data/live_tests/` = live detection logs | New |
-| `docs/hardware/` | Hardware guide, parts list, wiring + code architecture diagrams (written 12/8, nothing wired yet) | New, shared with audio side |
+| `docs/hardware/` | Hardware guide, parts list, wiring + code architecture diagrams. Wired 12/8: DAC found, no sound yet (amp solder joints suspected) | New, shared with audio side |
 | `docs/audio/EFFECT_OPTIONS.md` | Menu of possible audio effects + gesture mappings (proposal only, no code) | New, for Dylan |
-| `README.md` | Two lines pointing to these docs | Tiny |
+| `README.md` | Pointer lines + a "What every file is" map (additions only) | Small |
+| `tools/README.md`, `data/README.md` | What each tool/sketch does; recording names, labels and columns | New |
 
 **Changed in the shared `.ino` (12/8, needs Dylan's review):** gesture names also print in the wired build (`SPEAKER_OUTPUT=2`), only while a Serial Monitor is open.
 **Not changed:** `gesture.h`, `audio.h`, `audio.cpp`, `speaker.*`, `gesture_fake.cpp`, song files.
@@ -71,6 +72,8 @@ Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every l
 - **Known issue:** in a fast series of flick ups (~0.7 s apart) a stray flick down sometimes appears (likely the
   wrist's swing back after the cooldown). Two fixes were tried/measured and not adopted (see `REPORT_NOTES.md`).
   Plan: more data and live tests with other people first; fallback = tell users to flick firmly with short pauses.
+- Sound hardware (12/8 night): `dac_test` finds the DAC at 0x62, but the speaker is silent. Wiring rows all checked
+  from photos; the amp's Gnd/A- header pins and the screw terminal look unsoldered. Re-solder planned Wed 12/9.
 - Not yet tested: other people live, hard "other" motion (walking, waving, twisting), the full loop with the wired
   DAC + speaker (audioRender and DAC write times unmeasured).
 
@@ -85,7 +88,7 @@ Run the replay test after any change to `gesture.cpp` thresholds. Expected last 
 
 ## Before merging to main (checklist)
 
-1. `git diff main...gesture-detection -- gesture.h audio.h arduino-musicwand-cs335.ino` is empty (no shared-file edits).
+1. `git diff main...gesture-detection -- gesture.h audio.h arduino-musicwand-cs335.ino` shows only the `.ino` printing change above, and Dylan has agreed to it.
 2. If `main` changed `gesture.h` meanwhile, update `gesture.cpp` to match and re-run the replay test.
 3. Default build (laptop speaker) and `-DSPEAKER_OUTPUT=2` build both compile.
 4. Replay test: 0 wrong files.

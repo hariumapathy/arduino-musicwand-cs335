@@ -50,6 +50,37 @@ Hardware guide (parts, pins, power, wiring + code diagrams): [`docs/hardware/HAR
 `gesture.h` is the contract between the two. It, `audio.h` and the `.ino` are
 shared: agree before changing them.
 
+## What every file is
+
+Arduino builds every `.cpp`/`.h` in this top folder into one program, so the
+wand's code has to live here. Everything in `tools/`, `docs/` and `data/` is
+NOT part of the wand program.
+
+**The wand program (top folder)**
+
+| File | Side | What it is |
+|---|---|---|
+| `arduino-musicwand-cs335.ino` | shared | Main loop: read gesture, tell audio, send sound to the speaker |
+| `gesture.h` | shared | The contract: gesture names and the two gesture functions |
+| `gesture.cpp` | gesture | The real detector (gyro based) |
+| `gesture_fake.cpp` | gesture | Fake gestures every 3 s, used instead with `-DFAKE_GESTURES` |
+| `audio.h`, `audio.cpp` | audio | Plays the song and reacts to gestures |
+| `song_source.h` | audio | Common interface for anything that produces a song |
+| `pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
+| `midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
+| `speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
+
+**On the laptop**
+
+| Path | What it is |
+|---|---|
+| `listen.py` (Windows), `listen.sh` (macOS) | Use the laptop as the wand's speaker |
+| `tools/` | Recording, plotting and testing tools + small test sketches ([`tools/README.md`](tools/README.md)) |
+| `data/` | Recorded motion data used to tune and test the detector ([`data/README.md`](data/README.md)) |
+| `docs/gesture/` | Gesture side: how the detector works, decisions, project log ([start here](docs/gesture/README.md)) |
+| `docs/hardware/` | Parts, pins, wiring and code diagrams |
+| `docs/audio/` | Ideas for audio effects (proposal, nothing decided) |
+
 ## Build flags
 
 Add `--build-property "compiler.cpp.extra_flags=..."` to the upload command. No

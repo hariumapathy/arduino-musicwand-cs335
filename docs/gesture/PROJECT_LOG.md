@@ -142,7 +142,6 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Wrote EFFECT_OPTIONS.md: 15 effects (volume, pause, filters, echo, reverb, speed, bitcrush, ...) with how each
   changes the sample numbers, difficulty, memory, CPU estimate, and 3 example gesture mappings. Not decided.
 - Songs: stored in song_data.h (compiled into flash), ~50 s fits; SD only for longer. Use public-domain / CC music.
-- Songs: stored in song_data.h (compiled into flash), ~50 s fits; SD only for longer. Use public-domain / CC music.
 
 ### 12/8 (night): wiring done, first sound test
 - Hari wired board -> MCP4725 -> PAM8302 (powered from 3V3) -> speaker. Wired build gave no sound.
@@ -151,3 +150,15 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   amp GND/A-, amp volume pot, speaker on the amp's + / - screw terminals.
 - `.ino` changed (Hari approved, Dylan to review): gesture names now also print in the wired build
   (only while a Serial Monitor is open). Builds for modes 1/2/3 compile; wired printing not yet tried on the board.
+- Still silent after the finger test and a battery-pack test (Hari unsure both were done right).
+- Photo check (Drive photos IMG_1416-1423): every breadboard row matches the plan (Nano 3V3/GND/A4/A5,
+  DAC VIN/GND/SCL/SDA, VOUT row 6 -> amp A+ row 10, A- -> GND, Vin -> + rail, Gnd -> - rail).
+  Suspect: amp A- and Gnd header pins look thin or unsoldered; can't tell if the speaker terminal block is
+  soldered underneath. Next: inspect/reflow at the makerspace. Marked-up photo: amp_solder_check.jpg.
+
+## 12/8 (late): branch tidy-up (docs only, no code changed)
+- Root README: new "What every file is" map (wand program vs laptop tools vs docs vs data).
+- New `tools/README.md` (each tool and test sketch, what the board must run) and `data/README.md`
+  (file names, labels, columns and units).
+- `docs/gesture/README.md`: refreshed stale lines (hardware status, `.ino` change in the merge checklist).
+- Nothing moved or deleted. Amp re-solder planned Wed 12/9.
