@@ -80,6 +80,8 @@ NOT part of the wand program.
 | `docs/gesture/` | Gesture side: how the detector works, decisions, project log ([start here](docs/gesture/README.md)) |
 | `docs/hardware/` | Parts, pins, wiring and code diagrams |
 | `docs/audio/` | Ideas for audio effects (proposal, nothing decided) |
+| `docs/hardware/photos/` | Photos of the build (e.g. the amp solder check) |
+| `CLAUDE.md`, `docs/claude_context/` | Background and working rules for coding agents (Claude); also a quick project summary for people |
 
 ## Build flags
 

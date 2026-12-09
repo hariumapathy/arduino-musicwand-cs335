@@ -1,6 +1,6 @@
 # Music Wand project log (CS335)
 
-> Copy of Hari's working log (kept in Hari's local project folder). Paths in older entries refer to that folder:
+> The project log (the only copy since 12/9). Entries before 12/9 were written in Hari's old local folder:
 > `firmware_drafts/`, `imu_*` sketches and `logs/` there correspond to `gesture.cpp`, `tools/sketches/` and
 > `data/live_tests/` in this repo.
 
@@ -162,3 +162,11 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   (file names, labels, columns and units).
 - `docs/gesture/README.md`: refreshed stale lines (hardware status, `.ino` change in the merge checklist).
 - Nothing moved or deleted. Amp re-solder planned Wed 12/9.
+
+## 12/9: everything moved into the repo
+- Hari: no private context; everything goes on the branch for others to see.
+- Added: `CLAUDE.md` (repo root, rewritten for both people's agents), `docs/claude_context/` (brief, hardware,
+  decisions snapshot refreshed to 12/9, repo guide, links), `docs/hardware/photos/amp_solder_check.jpg`,
+  `data/*.png` (59 plots, ~10 MB).
+- The old local folder's docs/tools/sketches/data were already in the repo (same or newer); the repo copies are now
+  the only ones. Old local README dropped (replaced by the README file map).

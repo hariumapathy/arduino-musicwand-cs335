@@ -15,7 +15,9 @@ The label is what the person was asked to do, so the test knows the right answer
 | `rest` | Board held still or lying down | none |
 | `other` | Normal movement that is not a gesture | none |
 
-Current set (59 files): Hari 52 (11 flick down, 10 flick up, 10 shake, 9 rest, 12 other), Jack 7.
+Each CSV has a matching `.png` plot (made by `record.py`; `tools/view.py` opens a zoomable one).
+
+Current set (59 recordings): Hari 52 (11 flick down, 10 flick up, 10 shake, 9 rest, 12 other), Jack 7.
 Jack helped record but is not on the team.
 
 ## Columns

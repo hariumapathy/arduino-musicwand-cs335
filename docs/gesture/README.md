@@ -19,6 +19,8 @@ decided and why, and what to check before merging. Last updated 2026-12-08.
 | `docs/hardware/` | Hardware guide, parts list, wiring + code architecture diagrams. Wired 12/8: DAC found, no sound yet (amp solder joints suspected) | New, shared with audio side |
 | `docs/audio/EFFECT_OPTIONS.md` | Menu of possible audio effects + gesture mappings (proposal only, no code) | New, for Dylan |
 | `README.md` | Pointer lines + a "What every file is" map (additions only) | Small |
+| `CLAUDE.md`, `docs/claude_context/` | Agent instructions + project background (moved in from Hari's local folder 12/9) | New, shared |
+| `docs/hardware/photos/`, `data/*.png` | Build photos; one plot per recording | New |
 | `tools/README.md`, `data/README.md` | What each tool/sketch does; recording names, labels and columns | New |
 
 **Changed in the shared `.ino` (12/8, needs Dylan's review):** gesture names also print in the wired build (`SPEAKER_OUTPUT=2`), only while a Serial Monitor is open.
