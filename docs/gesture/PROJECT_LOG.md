@@ -182,3 +182,9 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   The bottleneck is per-write software overhead (~70-100 us), not the I2C clock.
 - Options proposed to Hari + Dylan (not decided): drive the I2C hardware directly (keep DAC and 8 kHz),
   lower the sample rate, or switch to PWM output + RC filter (drop the DAC).
+
+## 12/10: microSD breakout confirmed
+- Hari confirmed the exact board: Soldered microSD Card Reader Breakout, SKU 333050 (same as already listed).
+- From Soldered's docs, added to PARTS_LIST and HARDWARE_GUIDE: product/docs links, pin names, the Soldered-SdFat
+  library, and the two jumpers (JP1 = regulator connected, JP2 = bypass). Plan unchanged: VCC from 3V3, jumpers
+  left as shipped. Still no SD code; still untested.

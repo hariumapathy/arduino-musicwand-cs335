@@ -113,6 +113,8 @@ gives at most 2.5 W, so it is safe.
 **Pins:** red = +, black = -. They go into the amp's screw terminal (small flat screwdriver).
 
 ### microSD breakout, Soldered 333050 (optional: a bigger song store)
+Exact board confirmed 12/10: [product page](https://soldered.com/products/microsd-breakout),
+[hardware details](https://docs.soldered.com/microsd-reader/hardware/).
 **What it is:** a holder for a microSD card plus a voltage regulator and a level-shifter chip (TXB0104), talked to
 over SPI. Cards up to 32 GB, FAT32.
 **Job (if used):** hold a longer or better-quality song than fits in the board's memory. **No code for it exists
@@ -133,6 +135,12 @@ needed if the song must be longer than ~50 s total, or of higher quality. **Deci
 VCC = 5 V the MISO pin could send 5 V into the Nano (damage). With VCC = 3.3 V the pins stay at 3.3 V (safe), and
 the card should still get enough voltage (cards run on 2.7 to 3.6 V). This is UNVERIFIED: try it once the card
 arrives with a simple SD test sketch before relying on it.
+
+**Jumpers on the board** (small solder pads, from Soldered's docs): **JP1** is closed by default and connects the
+onboard 3.3 V regulator. **JP2** is open by default; bridging it with solder bypasses the regulator. On 3V3 the
+regulator may pass on a little less than 3.3 V (still within the card's 2.7-3.6 V). Leave both jumpers as they are
+unless the card fails to work. If JP2 is ever bridged, the board must NEVER be connected to 5 V again: the card
+would get 5 V directly and could be damaged.
 
 ### Buttons, resistors, other small parts
 - **Push button:** one leg to a digital pin (e.g. D2), the other to GND. In code: `pinMode(2, INPUT_PULLUP)`. The

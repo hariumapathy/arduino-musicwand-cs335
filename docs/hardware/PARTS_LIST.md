@@ -1,4 +1,4 @@
-# Parts list (updated 12/8)
+# Parts list (updated 12/10)
 
 Pins, power and wiring for each part: HARDWARE_GUIDE.md and diagrams/wiring_diagram.svg.
 
@@ -10,7 +10,7 @@ Pins, power and wiring for each part: HARDWARE_GUIDE.md and diagrams/wiring_diag
 | Adafruit MCP4725 12-bit DAC | Numbers -> audio voltage | I2C address 0x62 (A0 unconnected). Power from 3V3. Headers may need soldering. |
 | Adafruit PAM8302 amp (genuine) | Boosts the DAC signal to drive the speaker | VIN 2.0-5.5 V. Has 1 uF input capacitors and a volume trim pot onboard. 2.5 W max into 4 ohm. |
 | Speaker HIBOX3070-K, 4 ohm, 3 W | Makes the sound | Red = +, black = -, into the amp's screw terminal. Replaces the planned 8 ohm CQRobot speaker. |
-| Soldered 333050 microSD breakout | Optional: store a longer song | SPI. Sold as 5 V, but power it from 3V3 (its data pins follow VCC). Max 32 GB card, FAT32. No code yet. |
+| Soldered microSD Card Reader Breakout, SKU 333050 ([product page](https://soldered.com/products/microsd-breakout), [docs](https://docs.soldered.com/microsd-reader/overview/)) | Optional: store a longer song | Confirmed 12/10 as the exact board we have. SPI; pins VCC, GND, SCK, MISO, MOSI, CS. Sold as 5 V with a 3.3 V regulator and level shifter; power it from 3V3 (its data pins follow VCC). Jumpers: JP1 (closed) = regulator in use, JP2 (open) = short it to bypass the regulator. Max 32 GB card, FAT32. Library: Soldered-SdFat. No code yet. |
 | Battery packs (various) | Optional: power for the amp | Only 2.0-5.5 V. 3 x AA (4.5 V) is ideal. NOT 4 x AA alkaline (6 V) or 9 V. |
 | Breadboard, jumper wires, push buttons, resistors | Wiring, optional button | |
 | Micro-USB DATA cable | Upload + power | Must be a data cable, not charge-only. |
