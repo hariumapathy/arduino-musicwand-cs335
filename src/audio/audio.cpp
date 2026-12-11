@@ -1,7 +1,7 @@
 // AUDIO SIDE. Loops a song from a SongSource and applies the gesture effects:
 //   flick up   -> louder (one step)
 //   flick down -> quieter (one step)
-//   shake      -> echo on / off
+//   shake      -> echo while shaking, then for 2 s + 2x the shaking time, then it fades out (Hari, 12/11)
 // An effect is just a change to the 64 samples of each block (see docs/audio/EFFECT_OPTIONS.md).
 #include "audio.h"
 
@@ -36,14 +36,24 @@ static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ")
 static const float VOLUME_STEP = 1.5f;  // each flick multiplies / divides the volume by this
 static const float VOLUME_MIN = 0.25f;
 static const float VOLUME_MAX = 2.0f;
-static const float ECHO_LEVEL = 0.5f;  // how loud each repeat is compared with the sound before it
+static const float ECHO_LEVEL = 0.6f;  // how loud each repeat is compared with the sound before it
 static const float RAMP = 0.01f;       // fraction of the gap closed per sample (~12 ms): avoids clicks
 
-static const size_t ECHO_SAMPLES = SPEAKER_RATE / 4;  // 0.25 s delay = 2000 samples = 4 KB
+static const size_t ECHO_SAMPLES = SPEAKER_RATE * 2 / 5;  // 0.4 s delay = 3200 samples = 6.4 KB
+
+// Shake -> echo timing (Hari, 12/11). The echo comes on when a shake starts and stays on while shaking.
+// When the shake ends, it keeps going for ECHO_AFTER_BASE_MS + ECHO_AFTER_FACTOR x the shaking time (shakes add up,
+// max ECHO_AFTER_MAX_MS), then fades out over ECHO_FADE_MS. (12/11: 2x alone was too short, shakes measure ~0.3-0.6 s.)
+static const uint32_t ECHO_AFTER_BASE_MS = 2000;  // 3 s was a touch too long (Hari, 12/11)
+static const float ECHO_AFTER_FACTOR = 2.0f;
+static const uint32_t ECHO_AFTER_MAX_MS = 10000;
+static const uint32_t ECHO_FADE_MS = 1000;
 
 // ---- Effect state ----
 static float volume = 1.0f, volumeTarget = 1.0f;  // volume creeps toward its target
-static float echoGain = 0.0f, echoTarget = 0.0f;  // same for the echo level; 0 = off
+static float echoGain = 0.0f, echoTarget = 0.0f;  // the echo level creeps toward its target; 0 = off
+static bool shakingNow = false;                    // between a Shake and its ShakeEnd
+static uint32_t echoAfterLeft = 0;                 // samples of echo still to come after the shaking stopped
 static int16_t past[ECHO_SAMPLES];                // the last 0.25 s of output
 static size_t pastPos = 0;
 
@@ -69,9 +79,18 @@ void audioOnGesture(const GestureEvent &event) {
     case Gesture::FlickDown:
       volumeTarget = max(volumeTarget / VOLUME_STEP, VOLUME_MIN);
       break;
-    case Gesture::Shake:
-      echoTarget = (echoTarget == 0.0f) ? ECHO_LEVEL : 0.0f;
+    case Gesture::Shake:  // echo on, and stays on while shaking
+      shakingNow = true;
+      echoTarget = ECHO_LEVEL;
       break;
+    case Gesture::ShakeEnd: {  // add 2 s + 2x the shaking time to whatever echo time is left (shakes queue up)
+      shakingNow = false;
+      uint32_t addMs = ECHO_AFTER_BASE_MS + (uint32_t)(event.durationMs * ECHO_AFTER_FACTOR);
+      uint32_t totalMs = echoAfterLeft / (SPEAKER_RATE / 1000) + addMs;
+      if (totalMs > ECHO_AFTER_MAX_MS) totalMs = ECHO_AFTER_MAX_MS;
+      echoAfterLeft = totalMs * (SPEAKER_RATE / 1000);
+      break;
+    }
     default:
       break;
   }
@@ -96,9 +115,25 @@ void audioRender(int16_t *block) {
   }
 #endif
 
+  // Echo timer: counts down only after the shaking stopped; at zero the echo starts fading out.
+  if (!shakingNow && echoTarget > 0.0f) {
+    if (echoAfterLeft > SPEAKER_BLOCK) {
+      echoAfterLeft -= SPEAKER_BLOCK;
+    } else {
+      echoAfterLeft = 0;
+      echoTarget = 0.0f;
+    }
+  }
+  static const float ECHO_FADE_STEP = ECHO_LEVEL / (SPEAKER_RATE * ECHO_FADE_MS / 1000.0f);
+
   for (size_t i = 0; i < SPEAKER_BLOCK; i++) {
     volume += (volumeTarget - volume) * RAMP;
-    echoGain += (echoTarget - echoGain) * RAMP;
+    if (echoTarget > echoGain) {
+      echoGain += (echoTarget - echoGain) * RAMP;  // switching on: quick glide (~12 ms)
+    } else if (echoGain > 0.0f) {
+      echoGain -= ECHO_FADE_STEP;  // switching off: slow, even fade (ECHO_FADE_MS); old repeats die away with it
+      if (echoGain < 0.0f) echoGain = 0.0f;
+    }
 
     // Echo: add the output from 0.25 s ago, quieter. Storing the result feeds the echo back, so it repeats and fades.
     // The buffer keeps running while the echo is off (gain 0), so switching it on is click-free.

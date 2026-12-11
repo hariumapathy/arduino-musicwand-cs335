@@ -112,6 +112,14 @@ int alternatingSwings(uint32_t now, uint32_t windowMs) {
   return count;
 }
 
+// Time of the oldest swing in the last `windowMs` (the first swing of a shake being recognised now).
+uint32_t firstSwingTime(uint32_t now, uint32_t windowMs) {
+  for (int i = 0; i < swingCount; i++) {
+    if (now - swings[i].t <= windowMs) return swings[i].t;
+  }
+  return now;
+}
+
 // ---- Detector state ---------------------------------------------------------
 bool flickPending = false;
 uint32_t flickStartT = 0;
@@ -119,7 +127,10 @@ float flickBestGy = 0;  // signed gy with the biggest size seen since the start
 float flickBestGz = 0;  // biggest |gz| seen since the start
 
 bool shaking = false;  // inside a shake burst (already reported)
+uint32_t shakeStartT = 0;      // time of this burst's first swing
+uint32_t shakeLastSwingT = 0;  // time of its latest swing
 uint32_t lastShakePatternT = 0;
+uint32_t shakeDurationMs = 0;  // for the ShakeEnd report: first swing to last swing (Hari, 12/11)
 uint32_t quietUntil = 0;  // no detections before this time (cooldown)
 
 bool timeBefore(uint32_t now, uint32_t t) { return (int32_t)(now - t) < 0; }
@@ -145,8 +156,10 @@ Gesture process(uint32_t now, float gy, float gz) {
   if (shakePattern) {
     flickPending = false;  // a shake is not a flick
     lastShakePatternT = now;
+    if (swingCount > 0) shakeLastSwingT = swings[swingCount - 1].t;
     if (!shaking) {  // first time in this burst: report it once
       shaking = true;
+      shakeStartT = firstSwingTime(now, cfg::SHAKE_WINDOW_MS);
       out = Gesture::Shake;
       note = "SHAKE (alternating side-to-side swings)";
       noteGy = 0;
@@ -156,6 +169,8 @@ Gesture process(uint32_t now, float gy, float gz) {
   if (shaking && now - lastShakePatternT > cfg::SHAKE_END_QUIET_MS) {
     shaking = false;
     quietUntil = now + cfg::SHAKE_COOLDOWN_MS;
+    shakeDurationMs = shakeLastSwingT - shakeStartT;
+    out = Gesture::ShakeEnd;  // reported once per burst, like Shake (12/11: the echo lasts longer after longer shakes)
     note = "shake burst over";
     noteGy = 0;
     noteGz = 0;
@@ -333,7 +348,10 @@ bool gestureBegin() {
   runPeakAbs = 0;
   flickPending = false;
   shaking = false;
+  shakeStartT = 0;
+  shakeLastSwingT = 0;
   lastShakePatternT = 0;
+  shakeDurationMs = 0;
   quietUntil = 0;
   note = nullptr;
   return startSensor();
@@ -343,7 +361,7 @@ GestureEvent gestureRead() {
 #if GDBG
   uint32_t t0 = micros();
 #endif
-  GestureEvent event = {Gesture::None /*, 0.0f */};
+  GestureEvent event = {Gesture::None, 0 /*, 0.0f */};
   bool gotSample = false;
 
   // Take at most one new sample per call, so this always returns quickly.
@@ -353,6 +371,7 @@ GestureEvent gestureRead() {
     gotSample = true;
     if (gestureEnabled()) {
       event.type = process(millis(), gy, gz);
+      if (event.type == Gesture::ShakeEnd) event.durationMs = shakeDurationMs;
     }
   }
 

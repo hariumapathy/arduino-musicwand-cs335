@@ -36,8 +36,9 @@ program. Each is its own sketch: open its `.ino` separately.
 
 ## What `gesture.cpp` relies on (the contract, check these on merge)
 
-- `gesture.h` as it is on `main` (12/8): `enum class Gesture {None, FlickUp, FlickDown, Shake}`, `GestureEvent{type}`
-  (no `strength` yet), `gestureBegin()`, `gestureRead()`. If `gesture.h` changes, `gesture.cpp` must follow.
+- `gesture.h` (12/11): `enum class Gesture {None, FlickUp, FlickDown, Shake, ShakeEnd}`, `GestureEvent{type, durationMs}`
+  (no `strength` yet), `gestureBegin()`, `gestureRead()`. `Shake` = a shake started; `ShakeEnd` = it is over
+  (0.5 s without swings), `durationMs` = first swing to last swing. If `gesture.h` changes, `gesture.cpp` must follow.
 - `gestureRead()` is called about every 8 ms from `loop()`, never blocks, reports each gesture once. Measured on
   the board: **slowest call 0.65 ms** (contract: < 2 ms).
 - The IMU sits on the internal I2C bus `Wire1`. `gestureBegin()` calls `IMU.begin()` and then sets **`Wire1` to
@@ -53,7 +54,7 @@ program. Each is its own sketch: open its `.ino` separately.
 Gyro only (the accelerometer clips at +-4 g on flicks). gy = up/down wrist rotation, gz = side to side.
 **Flick:** |gy| > 500 dps starts it; after 200 ms the sign of the biggest gy gives up/down; it must beat the biggest
 |gz| and no shake may be forming; then 500 ms cooldown. **Shake:** 4 alternating gz swings beyond +-250 dps within
-600 ms; reported once per burst. All numbers are in the `cfg` block at the top of `gesture.cpp`.
+600 ms; reported once per burst, plus `ShakeEnd` with its length once 500 ms pass without swings (12/11). All numbers are in the `cfg` block at the top of `gesture.cpp`.
 Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every line), `GESTURE_NOTES.md` (data).
 
 ## Decisions so far (dated history with evidence: `REPORT_NOTES.md`; full log: `PROJECT_LOG.md`)

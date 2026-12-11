@@ -1,9 +1,11 @@
 # Audio effect options (for Hari + Dylan to choose from), 12/8, updated 12/10
 
-**Status 12/11: volume (#1, x1.5 per flick = about 3.5 dB, range 0.25 to 2.0) and echo (#9, shake toggles) are
-implemented in `audio.cpp` (flick up = louder, flick down = quieter, shake = echo on/off; heard on the board: not yet).
+**Status 12/11: volume (#1, x1.5 per flick = about 3.5 dB, range 0.25 to 2.0) and echo (#9) are implemented in
+`src/audio/audio.cpp` and heard on the board. Flick up = louder, flick down = quieter (Hari: "not that impressive",
+kept for now). Shake = echo while shaking, then for 2 s + 2x the shaking time (shakes add up, max 10 s), then a 1 s
+fade; repeats 0.4 s apart at 60 % (Hari, 12/11; replaced the on/off toggle).
 Nothing else here is implemented; the placeholder tones are gone. Echo was used instead of the reverb in the leading
-proposal below because it is far smaller (a 4 KB buffer, about 10 lines); swapping in reverb (#10) later is a change
+proposal below because it is far smaller (a 6.4 KB buffer, a few lines); swapping in reverb (#10) later is a change
 inside `audioRender` only.** This is a menu: pick which effects to build and which gesture triggers
 which. The effects go in `audio.cpp` (and `*_source.*`); the gesture side only reports FlickUp / FlickDown / Shake.
 Since 12/11 all work (both sides) happens on `main`.

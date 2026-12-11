@@ -16,7 +16,8 @@
   Old library code: `-DDAC_USE_LIBRARY` or the frozen `backup-dac-library` branch.
 - Songs from the microSD card with `-DSONG_SD` (12/10): SONG1..9.WAV, 8000 Hz mono 16-bit; built-in song if none;
   loops the song. Format guide: `docs/audio/SD_SONG_FORMAT.md`.
-- Effects (Dylan, 12/11): flick up/down = volume x1.5 / /1.5 (0.25 to 2.0), shake = 0.25 s echo on/off.
+- Effects (12/11): flick up/down = volume x1.5 / /1.5 (0.25 to 2.0) (Dylan); shake = echo while shaking, then
+  2 s + 2x the shake length (shakes add up, max 10 s), 1 s fade; 0.4 s repeats at 60 % (Hari). Heard on the board.
 
 ## Detector (first draft, numbers NOT formally approved) - in `gesture.cpp`, `cfg` block
 - Flick: |gy| > 500 deg/s starts; wait 200 ms; direction = sign of biggest gy; must be bigger than biggest |gz|;
@@ -30,11 +31,10 @@ NOT yet validated: hard "other" motion (walking, arm swings, waving, twisting, t
 - Sound path works on the board (amp re-soldered 12/9). Quality: budget-radio sound; static from the DAC's staircase
   steps. Low-pass filter (1 kohm + 47 nF) being added 12/11, not yet heard. Voices suffer most at 8 kHz.
 - SD card works on the board (test songs and Hari's own song; 0 underruns after the one-read-per-pass fix).
-- Effects: in the code, compiled, NOT yet heard on the board.
+- Effects: heard on the board 12/11. Volume steps "not that impressive" (may change); shake echo works as designed.
 
 ## Next steps
-1. Hear the effects on the board (flick up/down, shake) with `-DSPEAKER_OUTPUT=2 -DSONG_SD -DSPEAKER_DEBUG`;
-   underruns must stay 0; tune the numbers at the top of `src/audio/audio.cpp` by ear.
+1. Decide whether to keep the volume steps; tune the effect numbers at the top of `src/audio/audio.cpp` by ear.
 2. Listen with the low-pass filter; if voices still suffer, consider a higher sample rate (11-12 kHz, not decided).
 3. Record harder "other" motion and other people; adjust `cfg`; re-run the replay test.
 4. Decide whether to use `nextSong`/`previousSong` (not connected to any gesture).

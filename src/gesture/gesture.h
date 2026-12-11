@@ -2,15 +2,19 @@
 // Change it only after agreeing with your partner.
 #pragma once
 
+#include <stdint.h>
+
 enum class Gesture {
   None,
   FlickUp,    // up and down are relative to how the user holds the wand
   FlickDown,
-  Shake,
+  Shake,     // a shake has started (reported once, as soon as it is recognised)
+  ShakeEnd,  // that shake is over (0.5 s without swings); durationMs says how long it lasted (12/11)
 };
 
 struct GestureEvent {
   Gesture type;
+  uint32_t durationMs;  // ShakeEnd only: time from the shake's first swing to its last swing. 0 for the others.
   // Not used for now:
   // float strength;  // 0.0 (barely counts) to 1.0 (very hard); 0.0 for None
 };

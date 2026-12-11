@@ -19,7 +19,7 @@ void setup() {
 }
 
 void loop() {
-  GestureEvent event = {Gesture::None /*, 0.0f */};
+  GestureEvent event = {Gesture::None, 0 /*, 0.0f */};
   if (sensorOk) event = gestureRead();
 
   if (event.type != Gesture::None) {
@@ -27,8 +27,14 @@ void loop() {
 #if CAN_PRINT
     // Only print while a Serial Monitor is open, so nothing waits on USB.
     if (Serial) {
-      const char *names[] = {"none", "flick up", "flick down", "shake"};
-      Serial.println(names[(int)event.type]);
+      const char *names[] = {"none", "flick up", "flick down", "shake", "shake ended"};  // same order as Gesture
+      Serial.print(names[(int)event.type]);
+      if (event.type == Gesture::ShakeEnd) {
+        Serial.print(" (");
+        Serial.print(event.durationMs);
+        Serial.print(" ms)");
+      }
+      Serial.println();
       // Serial.println(event.strength);
     }
 #endif

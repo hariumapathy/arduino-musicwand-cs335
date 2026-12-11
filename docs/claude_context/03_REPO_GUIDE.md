@@ -8,7 +8,7 @@ Since 12/9 everything about the project lives in this repo; nothing is kept outs
 The wand program is the `.ino` plus `src/` (since 12/11: `src/gesture`, `src/audio`, `src/speaker`).
 | File | Side | Purpose |
 |---|---|---|
-| `src/gesture/gesture.h` | shared | The contract: `enum class Gesture {None, FlickUp, FlickDown, Shake}`, `GestureEvent`, `gestureBegin()`, `gestureRead()` |
+| `src/gesture/gesture.h` | shared | The contract: `enum class Gesture {None, FlickUp, FlickDown, Shake, ShakeEnd}`, `GestureEvent` (type, durationMs), `gestureBegin()`, `gestureRead()` |
 | `src/gesture/gesture.cpp` | gesture (Hari) | Detector. `gestureRead()` is called ~every 8 ms; must return in < 2 ms; no delay(); report each gesture once |
 | `src/gesture/gesture_fake.cpp` | gesture | `-DFAKE_GESTURES`: one simulated gesture every 3 s, for audio testing |
 | `src/audio/audio.h/.cpp`, `*_source.*`, `song_data.h`, `midi_*` | audio (Dylan) | Song playback (PCM recording, MIDI synth or SD card) and the effect per gesture (`audioOnGesture`) |

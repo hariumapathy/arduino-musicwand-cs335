@@ -298,3 +298,24 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Hari waved the wand for 2 min: board reported 11 shakes, 6 flick ups, 2 flick downs. DAC underruns 0, busy 0,
   bus errors 0 the whole time, so the effects (volume + echo) do not slow the loop. How they sound: Hari to report.
 - An earlier run died when the USB cable was tugged during flicks (the recorder now reconnects by itself).
+
+## 12/11: shake controls the echo (Hari's design; replaces Dylan's on/off toggle)
+- Hari heard the effects: volume steps "not that impressive" (kept for now, may change); the echo right after a shake
+  was not obvious, and an on/off toggle was not wanted.
+- Hari's design: the echo is on while shaking; after the shake it continues for a time based on how long you shook,
+  then fades out; shakes "queue" (a new shake adds to the echo time left).
+- Gesture side: new `Gesture::ShakeEnd` and `GestureEvent::durationMs` in `gesture.h`. Shake is still reported when
+  recognised; ShakeEnd when 500 ms pass without swings. Length = first swing to last swing (Hari chose this after the
+  first version, timed from recognition, measured a 1 s shake as ~0.3 s). The `.ino` prints "shake ended (N ms)".
+  `gesture_fake.cpp` sends ShakeEnd (3000 ms) after each Shake.
+- Audio side (`audio.cpp`): echo after the shake = 2 s + 2x shake length, shakes add up, max 10 s, then a 1 s fade.
+  Tried 2x alone (too short, ~1 s: real shakes measure 0.25-0.6 s), then 3 s + 2x (Hari: "a touch too long"), now 2 s.
+  Echo repeats 0.4 s apart at 60 % (were 0.25 s, 50 %), 6.4 KB buffer.
+- Replay test: now also checks every Shake has exactly one ShakeEnd and prints shake lengths; after each recording it
+  feeds 1.5 s of still-hand readings (otherwise a shake lasting to the end of a file could never end). 0 wrong results;
+  flick and shake counts identical to before for all 59 files. Recorded shakes measure 0.5-1 s (short) to 3-7 s (long).
+- Board (`-DSPEAKER_OUTPUT=2 -DSONG_SD -DSPEAKER_DEBUG`): three 2-minute shake tests, every shake and its end reported;
+  underruns 0 in two runs. One run had 9 underrun samples (~1 ms) once near the song's loop, another 3: card reads take
+  up to 27 ms vs the 32 ms DAC line. If ticks are audible: lengthen the DAC line (adds gesture latency; not decided).
+- All 8 build combinations compiled with ShakeEnd; the two later tweaks (first-swing timing, 2 s) only in the wired
+  build. The final 2 s version was uploaded but not yet listened to.
