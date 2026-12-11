@@ -251,3 +251,13 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   of 64 ms latency for gesture effects. Not changed (Hari to decide if needed).
 - Debug printout now also shows slowest card read, slowest loop-seek and loop count.
 - Next: Hari's own MP3 -> WAV songs; listen to real music quality.
+
+## 12/11: real effects replace the placeholder tones (Dylan approved the mapping; NOT yet heard on the board)
+- `audio.cpp`: flick up = volume x1.5 (max 2.0), flick down = volume /1.5 (min 0.25), shake = echo on/off
+  (0.25 s delay, each repeat half as loud, 4 KB buffer). Steps, not timed effects, so a new gesture never has to
+  interrupt an old one. Volume and echo level glide over ~12 ms so there are no clicks. Numbers are constants at the
+  top of `audio.cpp` to tune by ear.
+- MIDI source kept (Dylan), including `setTempo`/`setPitch`; not used by the gesture mapping yet.
+- Tested on the Mac only (effects test against the real song data: gain 1.5x / 2.0x cap / 0.25x floor, echo audible
+  and fully gone after the second shake, no wrap-around). All 6 build modes compile. NOT yet run on the board:
+  listen for clicks, check the loop still keeps up (`-DSPEAKER_DEBUG` underruns should stay 0).

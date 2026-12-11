@@ -1,7 +1,10 @@
 # Audio effect options (for Hari + Dylan to choose from), 12/8, updated 12/10
 
-**Status 12/10: nothing here is implemented yet** (Hari: "not just yet"). Today a gesture only plays a short
-placeholder tone over the song (`audio.cpp`). This is a menu: pick which effects to build and which gesture triggers
+**Status 12/11: volume (#1, x1.5 per flick = about 3.5 dB, range 0.25 to 2.0) and echo (#9, shake toggles) are
+implemented in `audio.cpp` (flick up = louder, flick down = quieter, shake = echo on/off; heard on the board: not yet).
+Nothing else here is implemented; the placeholder tones are gone. Echo was used instead of the reverb in the leading
+proposal below because it is far smaller (a 4 KB buffer, about 10 lines); swapping in reverb (#10) later is a change
+inside `audioRender` only.** This is a menu: pick which effects to build and which gesture triggers
 which. The effects go in `audio.cpp` (and `*_source.*`); the gesture side only reports FlickUp / FlickDown / Shake.
 Since 12/10 they may be written on branch `gesture-detection` without waiting for Dylan; he reviews before `main`.
 

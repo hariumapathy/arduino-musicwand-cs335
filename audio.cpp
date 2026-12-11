@@ -1,5 +1,8 @@
-// AUDIO SIDE. Loops a song from a SongSource. Until the real effects exist,
-// each gesture plays a different tone over the song.
+// AUDIO SIDE. Loops a song from a SongSource and applies the gesture effects:
+//   flick up   -> louder (one step)
+//   flick down -> quieter (one step)
+//   shake      -> echo on / off
+// An effect is just a change to the 64 samples of each block (see docs/audio/EFFECT_OPTIONS.md).
 #include "audio.h"
 
 #include "midi_source.h"
@@ -29,9 +32,24 @@ static SdSource sdSong(10);  // chip select on D10
 
 static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ");
 
-static uint32_t toneLeft = 0;  // samples of gesture tone still to play
-static Gesture toneFor = Gesture::None;
-static float phase = 0;
+// ---- Effect settings (the numbers to tune by ear) ----
+static const float VOLUME_STEP = 1.5f;  // each flick multiplies / divides the volume by this
+static const float VOLUME_MIN = 0.25f;
+static const float VOLUME_MAX = 2.0f;
+static const float ECHO_LEVEL = 0.5f;  // how loud each repeat is compared with the sound before it
+static const float RAMP = 0.01f;       // fraction of the gap closed per sample (~12 ms): avoids clicks
+
+static const size_t ECHO_SAMPLES = SPEAKER_RATE / 4;  // 0.25 s delay = 2000 samples = 4 KB
+
+// ---- Effect state ----
+static float volume = 1.0f, volumeTarget = 1.0f;  // volume creeps toward its target
+static float echoGain = 0.0f, echoTarget = 0.0f;  // same for the echo level; 0 = off
+static int16_t past[ECHO_SAMPLES];                // the last 0.25 s of output
+static size_t pastPos = 0;
+
+static inline int16_t clip16(float x) {
+  return (int16_t)(x > 32767.0f ? 32767.0f : (x < -32768.0f ? -32768.0f : x));
+}
 
 void audioBegin() {
 #ifdef SONG_SD
@@ -44,8 +62,19 @@ void audioBegin() {
 }
 
 void audioOnGesture(const GestureEvent &event) {
-  toneFor = event.type;
-  toneLeft = SPEAKER_RATE * 2 / 5;  // 0.4 s
+  switch (event.type) {
+    case Gesture::FlickUp:
+      volumeTarget = min(volumeTarget * VOLUME_STEP, VOLUME_MAX);
+      break;
+    case Gesture::FlickDown:
+      volumeTarget = max(volumeTarget / VOLUME_STEP, VOLUME_MIN);
+      break;
+    case Gesture::Shake:
+      echoTarget = (echoTarget == 0.0f) ? ECHO_LEVEL : 0.0f;
+      break;
+    default:
+      break;
+  }
 }
 
 void audioRender(int16_t *block) {
@@ -67,19 +96,16 @@ void audioRender(int16_t *block) {
   }
 #endif
 
-  for (size_t i = 0; i < SPEAKER_BLOCK && toneLeft > 0; i++, toneLeft--) {
-    float freq;
-    if (toneFor == Gesture::FlickUp) {
-      freq = 880;
-    } else if (toneFor == Gesture::FlickDown) {
-      freq = 330;
-    } else {  // shake: warble between two pitches
-      freq = (toneLeft / (SPEAKER_RATE / 20)) % 2 ? 500 : 700;
-    }
-    phase += 2.0f * PI * freq / SPEAKER_RATE;
-    if (phase >= 2.0f * PI) phase -= 2.0f * PI;
-    // Quieten the song so the tone stands out.
-    int32_t sample = block[i] / 2 + (int32_t)(8000.0f * sinf(phase));
-    block[i] = (int16_t)constrain(sample, -32768, 32767);
+  for (size_t i = 0; i < SPEAKER_BLOCK; i++) {
+    volume += (volumeTarget - volume) * RAMP;
+    echoGain += (echoTarget - echoGain) * RAMP;
+
+    // Echo: add the output from 0.25 s ago, quieter. Storing the result feeds the echo back, so it repeats and fades.
+    // The buffer keeps running while the echo is off (gain 0), so switching it on is click-free.
+    float mixed = block[i] + echoGain * past[pastPos];
+    past[pastPos] = clip16(mixed);
+    pastPos = (pastPos + 1) % ECHO_SAMPLES;
+
+    block[i] = clip16(mixed * volume);
   }
 }
