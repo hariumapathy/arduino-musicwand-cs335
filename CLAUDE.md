@@ -11,8 +11,11 @@ Demo Thu 2026-12-17; written report the same week. Everything about the project 
   Record approved decisions in `docs/gesture/PROJECT_LOG.md` and, with evidence, in `docs/gesture/REPORT_NOTES.md`.
 - Say plainly what is untested. Nothing has run on the real board unless the log says so.
 - Both use Windows (PowerShell, arduino-cli, Python + pyserial). Give Windows commands first.
-- `gesture.h`, `audio.h` and the `.ino` are shared: agree with the partner before changing them.
-- Commit or push only when asked. Hari's work lives on branch `gesture-detection` until reviewed with Dylan.
+- Branches (Hari, 12/10): all work happens on `gesture-detection`. `main` is Dylan's: never touch it.
+  `backup-dac-library` is a frozen archive: never commit to it again (delete only after the whole project).
+- On `gesture-detection`, shared files (`gesture.h`, `audio.h`, `audio.cpp`, `speaker.*`, the `.ino`) may be changed
+  without Dylan's OK (Hari, 12/10); he reviews before anything reaches `main`.
+- Commit or push only when asked.
 
 ## Where things are
 - `README.md`: setup, build flags, and a map of every file (wand program vs tools vs docs vs data).
