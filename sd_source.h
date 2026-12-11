@@ -32,6 +32,9 @@ class SdSource : public SongSource {
   int currentSongNumber() const { return count_ ? numbers_[current_] : 0; }  // 1..9, as in the file name
   uint32_t starvedSamples() const { return starved_; }  // samples the card did not deliver in time (should be 0)
 
+  // One line for the Serial Monitor, e.g. "card OK; valid: SONG1 SONG2; skipped: SONG3" or "card not found".
+  void printSummary(Print &out) const;
+
  private:
   struct WavInfo {
     uint32_t dataStart;  // byte position of the first sample in the file
@@ -43,6 +46,8 @@ class SdSource : public SongSource {
   void refill(int maxReads);
 
   int cs_;
+  bool cardFound_ = false;
+  uint16_t skippedMask_ = 0;  // bit n set = SONGn.WAV exists but was skipped (wrong format)
   int count_ = 0;
   int current_ = 0;
   uint8_t numbers_[MAX_SONGS];  // which SONGn files are valid, e.g. {1, 3, 4}

@@ -237,3 +237,6 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   `-DSPEAKER_DEBUG` also prints late card samples, `sd_card/` test files, `tools/check_wav.py`,
   `docs/audio/SD_SONG_FORMAT.md` (Audacity / FFmpeg conversion guide).
 - Compiles (SD, wired, MIDI builds). NOT yet run with songs on the card.
+- Startup messages were printed before a monitor could connect, so `-DSPEAKER_DEBUG` now repeats a card summary
+  every 5 s. On the board with the blank card: "card OK; valid: none. Playing the built-in song.", underruns 0.
+  Fallback path works. Waiting for Hari to copy sd_card/*.WAV onto the card.

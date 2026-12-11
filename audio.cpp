@@ -52,12 +52,18 @@ void audioRender(int16_t *block) {
   song->read(block, SPEAKER_BLOCK);
 #if defined(SONG_SD) && defined(SPEAKER_DEBUG) && SPEAKER_OUTPUT != SPEAKER_LAPTOP
   static uint32_t lastReport = 0;
-  if (song == &sdSong && Serial && millis() - lastReport > 5000) {
+  if (Serial && millis() - lastReport > 5000) {
     lastReport = millis();
-    Serial.print("[sd] song ");
-    Serial.print(sdSong.currentSongNumber());
-    Serial.print(", samples the card delivered late: ");
-    Serial.println(sdSong.starvedSamples());
+    Serial.print("[sd] ");
+    sdSong.printSummary(Serial);
+    if (song == &sdSong) {
+      Serial.print(". Playing SONG");
+      Serial.print(sdSong.currentSongNumber());
+      Serial.print(", samples the card delivered late: ");
+      Serial.println(sdSong.starvedSamples());
+    } else {
+      Serial.println(". Playing the built-in song.");
+    }
   }
 #endif
 

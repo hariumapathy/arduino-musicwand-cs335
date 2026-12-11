@@ -68,7 +68,9 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
 
 bool SdSource::begin() {
   count_ = 0;
-  if (!SD.begin(cs_)) {
+  skippedMask_ = 0;
+  cardFound_ = SD.begin(cs_);
+  if (!cardFound_) {
     SD_PRINT("[sd] card not found (check card, FAT32 format, wiring). Playing the built-in song.\n");
     return false;
   }
@@ -84,6 +86,8 @@ bool SdSource::begin() {
       count_++;
       SD_PRINT("[sd] "); SD_PRINT(name); SD_PRINT(": ");
       SD_PRINT(info.dataBytes / 2 / SongSource::RATE); SD_PRINT(" s\n");
+    } else {
+      skippedMask_ |= 1 << n;
     }
     f.close();
   }
@@ -146,6 +150,28 @@ void SdSource::read(int16_t *out, size_t count) {
     }
   }
   refill(2);  // 64 samples = 128 bytes used per call; up to 2 x 512 bytes back, so it catches up after a hiccup
+}
+
+void SdSource::printSummary(Print &out) const {
+  if (!cardFound_) {
+    out.print("card not found");
+    return;
+  }
+  out.print("card OK; valid:");
+  if (count_ == 0) out.print(" none");
+  for (int i = 0; i < count_; i++) {
+    out.print(" SONG");
+    out.print(numbers_[i]);
+  }
+  if (skippedMask_) {
+    out.print("; skipped (wrong format):");
+    for (int n = 1; n <= MAX_SONGS; n++) {
+      if (skippedMask_ & (1 << n)) {
+        out.print(" SONG");
+        out.print(n);
+      }
+    }
+  }
 }
 
 bool SdSource::nextSong() {
