@@ -291,3 +291,10 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   compile: default, wired, wired + SD + debug, wired + DAC library, debug-only, fake gestures, MIDI, SD over
   USB. NOT yet run on the board (board unplugged). Docs updated for working on `main` (CLAUDE.md, repo guide, decisions snapshot, gesture
   README, effect options). Hari told about Dylan's `CLAUDE.md` rule changes.
+
+## 12/11: `main` on the board: SD song + effects
+- Build `-DSPEAKER_OUTPUT=2 -DSONG_SD -DSPEAKER_DEBUG` from `main` (after the merge). SONG8 (Hari's re-exported mono
+  song) accepted and played; looped once in 2 min, card late samples 0, slowest card read 27 ms.
+- Hari waved the wand for 2 min: board reported 11 shakes, 6 flick ups, 2 flick downs. DAC underruns 0, busy 0,
+  bus errors 0 the whole time, so the effects (volume + echo) do not slow the loop. How they sound: Hari to report.
+- An earlier run died when the USB cable was tugged during flicks (the recorder now reconnects by itself).
