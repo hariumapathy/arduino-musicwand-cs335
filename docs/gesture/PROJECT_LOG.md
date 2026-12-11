@@ -188,3 +188,10 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - From Soldered's docs, added to PARTS_LIST and HARDWARE_GUIDE: product/docs links, pin names, the Soldered-SdFat
   library, and the two jumpers (JP1 = regulator connected, JP2 = bypass). Plan unchanged: VCC from 3V3, jumpers
   left as shipped. Still no SD code; still untested.
+
+## 12/10: dac_test beep mostly clear; sine test written
+- Hari: dac_test beeps are "somewhat clear", a little scratchy towards the end. Likely the click when the square wave
+  jumps back to the middle at the end of each beep (not confirmed); also possible: amp knob at max, rattle, loose wire.
+- Wrote `tools/sketches/dac_sine_test`: 440 Hz sine, 4000 samples/s (raw 2-byte DAC writes, ~135 us each),
+  50 ms fades, no printing during the tone, counts late samples. Math explained in docs/hardware/SINE_TEST_MATH.md.
+  Compiles; NOT yet run on the board.

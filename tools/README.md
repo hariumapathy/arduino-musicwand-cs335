@@ -40,6 +40,7 @@ Each folder is its own program: upload it on its own, then upload the wand progr
 | `imu_logger` | Step 2: streams motion data for `record.py` |
 | `imu_check` | One-off check that the fast gyro read in `gesture.cpp` matches the library |
 | `dac_test` | Sound-path wiring check: finds the DAC, then beeps 440 Hz (2 s on, 1 s off) |
+| `dac_sine_test` | Clean 440 Hz sine tone with fades (2 s on, 1 s off); compare with `dac_test`. Math: `docs/hardware/SINE_TEST_MATH.md` |
 | `dac_timing` | Measures how long one DAC write takes (must be under 125 us for 8 kHz audio) |
 
 Upload one (replace the folder name and port):
