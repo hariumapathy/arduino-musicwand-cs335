@@ -27,7 +27,8 @@ Compiles the real `gesture.cpp` on the PC and replays every recording in `data/`
 can be checked without the board. `stubs/` holds tiny fake versions of the Arduino and IMU libraries.
 Needs `g++` (WSL, macOS or Linux):
 
-    sh tools/host_test/run_host_test.sh src/gesture data
+    sh tools/host_test/run_host_test.sh src/gesture data          # macOS / Linux
+    wsl sh tools/host_test/run_host_test.sh src/gesture data      # Windows PowerShell, from the repo folder
 
 Expected last line: `files with a wrong result: 0`.
 

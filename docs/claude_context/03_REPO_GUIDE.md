@@ -1,12 +1,10 @@
 # The team repo: https://github.com/hariumapathy/arduino-musicwand-cs335
 
-Branches: `main` (shared), `gesture-detection` (Hari's gesture work), `refactor` (12/11: layout and docs cleanup);
-no branch is off limits (rule removed 12/11), except the frozen `backup-dac-library`.
+Branches: since 12/11 both Hari and Dylan work on `main`. `gesture-detection` was merged into `main` on 12/11 and is
+no longer used; `refactor` was Dylan's layout cleanup, also in `main`. `backup-dac-library` is a frozen archive.
 Since 12/9 everything about the project lives in this repo; nothing is kept outside it.
 
 ## Files
-| File | Side | Purpose |
-|---|---|---|
 The wand program is the `.ino` plus `src/` (since 12/11: `src/gesture`, `src/audio`, `src/speaker`).
 | File | Side | Purpose |
 |---|---|---|
@@ -18,7 +16,7 @@ The wand program is the `.ino` plus `src/` (since 12/11: `src/gesture`, `src/aud
 | `arduino-musicwand-cs335.ino` | shared | Glue: gesture -> audioOnGesture, then render + write one 64-sample block per loop |
 | `tools/listen.py` / `tools/listen.sh` | tools | Play the USB-streamed audio on the laptop (Windows / macOS) |
 
-Rule from the README: `gesture.h`, `audio.h` and the `.ino` are shared - agree with the partner before changing them.
+`gesture.h`, `audio.h` and the `.ino` are shared: both sides depend on them, so a change there affects the other side.
 The `Gesture` enum order is used by the .ino's debug name table; adding values means editing the .ino too.
 `GestureEvent` has a commented-out `strength` field reserved for the strength stretch goal.
 
@@ -33,6 +31,8 @@ The `Gesture` enum order is used by the .ino's debug name table; adding values m
 `-DGESTURE_DEBUG` (only with `-DSPEAKER_OUTPUT=3`) prints each gesture's strength and the slowest gestureRead every 5 s.
 
 ## Test without a board (needs g++: WSL, Linux or macOS)
-    sh tools/host_test/run_host_test.sh src/gesture data
+    sh tools/host_test/run_host_test.sh src/gesture data          # macOS / Linux
+    wsl sh tools/host_test/run_host_test.sh src/gesture data      # Windows PowerShell (WSL Ubuntu, has g++)
+Native Windows g++ (WinLibs) is not used: the antivirus deletes the freshly built test program (12/11).
 Compiles the real gesture.cpp against stand-in Arduino/IMU headers and replays every CSV in `data/`.
 Expected: "files with a wrong result: 0". Run it after every change to thresholds.

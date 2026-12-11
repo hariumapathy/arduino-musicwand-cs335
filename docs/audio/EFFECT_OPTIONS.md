@@ -6,7 +6,7 @@ Nothing else here is implemented; the placeholder tones are gone. Echo was used 
 proposal below because it is far smaller (a 4 KB buffer, about 10 lines); swapping in reverb (#10) later is a change
 inside `audioRender` only.** This is a menu: pick which effects to build and which gesture triggers
 which. The effects go in `audio.cpp` (and `*_source.*`); the gesture side only reports FlickUp / FlickDown / Shake.
-Since 12/10 they may be written on branch `gesture-detection` without waiting for Dylan; he reviews before `main`.
+Since 12/11 all work (both sides) happens on `main`.
 
 **Leading proposal (Hari, 12/8; details still open):** flick up / flick down = volume up / down in ~3 dB steps,
 smoothed; shake = reverb on / off, faded; otherwise the song loops at a comfortable volume. See plan D below.

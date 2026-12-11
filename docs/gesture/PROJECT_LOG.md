@@ -279,3 +279,15 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   capacitor from A+ to GND (cutoff ~3.4 kHz). Not yet listened to.
 - Diagrams: wiring_diagram.svg now shows the filter; the previous version is kept as
   wiring_diagram_before_filter.svg. HARDWARE_GUIDE checklist rows 7 / 7b updated.
+
+## 12/11: everything on `main`; work continues on `main` (Hari)
+- Dylan rebased `gesture-detection` onto `main` and pushed his effects + the `src/` layout to both. Hari's last two
+  local commits (SD skip reasons, filter diagram) were replayed onto `main`; the SD code change landed in
+  `src/audio/sd_source.*` without conflicts. `gesture-detection` is no longer used (kept on GitHub for now).
+- Hari's own song file `sd_card/SONG8.WAV` (copyrighted, 4 MB) had been committed by mistake; it was left out, and
+  `.gitignore` now ignores every `sd_card/*.WAV` except the two test files. Keep personal songs on your own PC.
+- `.gitattributes`: `.sh` files keep Linux line endings (they failed under WSL with Windows line endings).
+- Checked on `main`: gesture replay test 0 wrong results (59 files, run in WSL Ubuntu on Hari's PC); build modes
+  compile: default, wired, wired + SD + debug, wired + DAC library, debug-only, fake gestures, MIDI, SD over
+  USB. NOT yet run on the board (board unplugged). Docs updated for working on `main` (CLAUDE.md, repo guide, decisions snapshot, gesture
+  README, effect options). Hari told about Dylan's `CLAUDE.md` rule changes.

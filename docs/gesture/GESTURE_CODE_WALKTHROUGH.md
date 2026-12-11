@@ -44,7 +44,7 @@ loop() in the .ino, about every 8 ms:
    speakerWrite(block)      <- send it out (and wait so audio stays real-time)
 ```
 
-The `.ino`, `gesture.h` and `audio.h` are **shared files**: agree with Dylan before changing them.
+The `.ino`, `gesture.h` and `audio.h` are **shared files**: both sides depend on them, so a change there affects Dylan's code too.
 `gesture.cpp` is yours.
 
 ---

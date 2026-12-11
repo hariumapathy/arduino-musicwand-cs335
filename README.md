@@ -140,7 +140,7 @@ then upload with `-DSPEAKER_OUTPUT=2`:
     arduino-cli lib install "Adafruit MCP4725"
     arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> --build-property "compiler.cpp.extra_flags=-DSPEAKER_OUTPUT=2" .
 
-Works on hardware since 12/10 (branch `gesture-detection`). Through the Wire library one DAC write took ~190 us,
+Works on hardware since 12/10. Through the Wire library one DAC write took ~190 us,
 too slow for 8 kHz (125 us per sample), so the sound was scratchy. `speaker.cpp` now drives the chip's I2C
 hardware directly from a 125 us hardware timer (measured: 0 missed samples). The old version is kept behind
 `-DDAC_USE_LIBRARY` and on branch `backup-dac-library`. For different parts, add another branch in `speaker.cpp`.

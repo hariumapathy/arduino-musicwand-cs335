@@ -1,4 +1,8 @@
-# Gesture side: start here (branch `gesture-detection`)
+# Gesture side: start here
+
+**12/11: branch `gesture-detection` is merged into `main`, and all work now happens on `main`.** The two tables
+below are the history of what that branch added; file paths in them are from before the move into `src/`
+(e.g. `gesture.cpp` is now `src/gesture/gesture.cpp`).
 
 Owner: Hari (gesture detection). Reviewer before merging to `main`: Dylan (audio side).
 This page is written for both people and coding agents: what this branch changes, what it relies on, what was

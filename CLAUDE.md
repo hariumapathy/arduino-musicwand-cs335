@@ -17,7 +17,7 @@ Demo Thu 2026-12-17; written report the same week. Everything about the project 
 - `README.md`: setup, build flags, and a map of every file (wand program vs tools vs docs vs data).
 - `docs/claude_context/`: short background: brief, hardware, decisions snapshot, repo guide, links.
   `docs/gesture/PROJECT_LOG.md` is the live version of the decisions and status.
-- `docs/gesture/README.md`: gesture side index (what this branch changes, contract, tests, merge checklist).
+- `docs/gesture/README.md`: gesture side index (contract, tests, decisions; history of the old `gesture-detection` branch).
 - `docs/hardware/`: parts, pins, power, wiring guide, diagrams, photos. `docs/audio/`: effect options.
 - `tools/README.md`, `data/README.md`: tools, test sketches, recordings.
 - **Hari's PC only:** arduino-cli lives inside the Arduino IDE install (not on PATH):
