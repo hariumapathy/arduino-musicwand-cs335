@@ -12,6 +12,7 @@ only one program can use the board's port at a time.
 | `view.py` | Opens a recording in a zoomable plot window | nothing (works on saved files) |
 | `wandplot.py` | Shared plotting code used by `record.py` and `view.py`; not run directly | - |
 | `gesture_test.py` | Shows and logs the gestures the board detects; `--guided` counts hits and misses | the wand program built with `-DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG` |
+| `check_wav.py` | Checks a WAV file is ready for the microSD card (8000 Hz, mono, 16-bit, short name) | nothing |
 | `simulate_detector.py` | Early Python version of the detector (12/8). Kept for the report; replaced by `host_test/` | nothing |
 
 Examples (PowerShell, from the repo folder):
@@ -41,6 +42,7 @@ Each folder is its own program: upload it on its own, then upload the wand progr
 | `imu_check` | One-off check that the fast gyro read in `gesture.cpp` matches the library |
 | `dac_test` | Sound-path wiring check: finds the DAC, then beeps 440 Hz (2 s on, 1 s off) |
 | `dac_sine_test` | Clean 440 Hz sine tone with fades (2 s on, 1 s off); compare with `dac_test`. Math: `docs/hardware/SINE_TEST_MATH.md` |
+| `sd_test` | microSD wiring check: finds the card, lists files, times reads (waits for the Serial Monitor) |
 | `dac_timing` | Measures how long one DAC write takes (must be under 125 us for 8 kHz audio) |
 
 Upload one (replace the folder name and port):

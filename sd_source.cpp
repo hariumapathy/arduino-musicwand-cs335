@@ -1,0 +1,161 @@
+// Built only with -DSONG_SD (the SD library is not compiled into the other builds).
+#ifdef SONG_SD
+
+#include "sd_source.h"
+
+#include <string.h>
+
+#include "speaker.h"
+
+// Messages go to the Serial Monitor, except when the audio itself streams over USB (laptop mode).
+#if SPEAKER_OUTPUT != SPEAKER_LAPTOP
+#define SD_PRINT(x) \
+  do {              \
+    if (Serial) Serial.print(x); \
+  } while (0)
+#else
+#define SD_PRINT(x) \
+  do {              \
+  } while (0)
+#endif
+
+static uint32_t readU32(const uint8_t *p) { return p[0] | (p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+static uint16_t readU16(const uint8_t *p) { return p[0] | (p[1] << 8); }
+
+// A WAV file is a list of labelled blocks ("chunks"): "RIFF....WAVE", then "fmt " (the format) and "data" (the
+// samples), possibly with others (e.g. "LIST" = tags) in between, which are skipped.
+bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
+  uint8_t h[12];
+  if (f.read(h, 12) != 12 || memcmp(h, "RIFF", 4) != 0 || memcmp(h + 8, "WAVE", 4) != 0) {
+    SD_PRINT(name); SD_PRINT(": skipped, not a WAV file\n");
+    return false;
+  }
+  bool haveFormat = false;
+  while (f.available() >= 8) {
+    uint8_t c[8];
+    f.read(c, 8);
+    uint32_t size = readU32(c + 4);
+    uint32_t start = f.position();
+    if (memcmp(c, "fmt ", 4) == 0) {
+      uint8_t fmt[16];
+      if (size < 16 || f.read(fmt, 16) != 16) break;
+      uint16_t format = readU16(fmt), channels = readU16(fmt + 2), bits = readU16(fmt + 14);
+      uint32_t rate = readU32(fmt + 4);
+      if (format != 1 || channels != 1 || rate != SongSource::RATE || bits != 16) {
+        SD_PRINT(name); SD_PRINT(": skipped, it is ");
+        SD_PRINT(rate); SD_PRINT(" Hz, "); SD_PRINT(channels); SD_PRINT(" channel(s), ");
+        SD_PRINT(bits); SD_PRINT("-bit, format "); SD_PRINT(format);
+        SD_PRINT("; need 8000 Hz, 1 channel, 16-bit, format 1 (PCM). See docs/audio/SD_SONG_FORMAT.md\n");
+        return false;
+      }
+      haveFormat = true;
+    } else if (memcmp(c, "data", 4) == 0) {
+      if (!haveFormat) break;
+      info.dataStart = start;
+      info.dataBytes = size & ~1UL;  // whole samples only
+      if (info.dataBytes > f.size() - start) info.dataBytes = (f.size() - start) & ~1UL;  // cut-off file
+      if (info.dataBytes < 2) {
+        SD_PRINT(name); SD_PRINT(": skipped, no samples\n");
+        return false;
+      }
+      return true;
+    }
+    f.seek(start + size + (size & 1));  // chunks are padded to an even length
+  }
+  SD_PRINT(name); SD_PRINT(": skipped, WAV header not understood\n");
+  return false;
+}
+
+bool SdSource::begin() {
+  count_ = 0;
+  if (!SD.begin(cs_)) {
+    SD_PRINT("[sd] card not found (check card, FAT32 format, wiring). Playing the built-in song.\n");
+    return false;
+  }
+  for (int n = 1; n <= MAX_SONGS; n++) {
+    char name[11] = "SONGx.WAV";
+    name[4] = '0' + n;
+    File f = SD.open(name);
+    if (!f) continue;  // gaps are fine
+    WavInfo info;
+    if (checkWav(f, info, name)) {
+      numbers_[count_] = n;
+      infos_[count_] = info;
+      count_++;
+      SD_PRINT("[sd] "); SD_PRINT(name); SD_PRINT(": ");
+      SD_PRINT(info.dataBytes / 2 / SongSource::RATE); SD_PRINT(" s\n");
+    }
+    f.close();
+  }
+  if (count_ == 0) {
+    SD_PRINT("[sd] no valid SONG1.WAV ... SONG9.WAV on the card. Playing the built-in song.\n");
+    return false;
+  }
+  return openSong(0);
+}
+
+bool SdSource::openSong(int index) {
+  if (file_) file_.close();
+  char name[11] = "SONGx.WAV";
+  name[4] = '0' + numbers_[index];
+  file_ = SD.open(name);
+  if (!file_) return false;
+  current_ = index;
+  file_.seek(infos_[index].dataStart);
+  left_ = infos_[index].dataBytes;
+  bufHead_ = bufTail_ = 0;
+  refill(BUF_BYTES / 512);  // fill the whole read-ahead buffer before playing
+  SD_PRINT("[sd] playing "); SD_PRINT(name); SD_PRINT("\n");
+  return true;
+}
+
+// Reads from the card in 512-byte pieces (the card's own block size) while there is room, at most maxReads times.
+void SdSource::refill(int maxReads) {
+  for (int r = 0; r < maxReads; r++) {
+    uint32_t used = bufHead_ - bufTail_;
+    uint32_t space = BUF_BYTES - used;
+    if (space < 512) return;
+    uint32_t at = bufHead_ & (BUF_BYTES - 1);
+    uint32_t chunk = 512;
+    if (chunk > BUF_BYTES - at) chunk = BUF_BYTES - at;  // stop at the buffer's end, wrap next time
+    if (left_ == 0) {  // end of the song: jump back to its first sample (loop)
+      file_.seek(infos_[current_].dataStart);
+      left_ = infos_[current_].dataBytes;
+    }
+    if (chunk > left_) chunk = left_;
+    int got = file_.read(buf_ + at, chunk);
+    if (got <= 0) return;  // card hiccup: try again next time
+    bufHead_ += got;
+    left_ -= got;
+  }
+}
+
+void SdSource::read(int16_t *out, size_t count) {
+  if (count_ == 0) {
+    memset(out, 0, count * sizeof(int16_t));
+    return;
+  }
+  for (size_t i = 0; i < count; i++) {
+    if (bufHead_ - bufTail_ >= 2) {
+      uint32_t at = bufTail_ & (BUF_BYTES - 1);  // 2-byte samples never straddle the end (all sizes are even)
+      out[i] = (int16_t)(buf_[at] | (buf_[at + 1] << 8));
+      bufTail_ += 2;
+    } else {
+      out[i] = 0;  // card fell behind: silence for this sample
+      starved_++;
+    }
+  }
+  refill(2);  // 64 samples = 128 bytes used per call; up to 2 x 512 bytes back, so it catches up after a hiccup
+}
+
+bool SdSource::nextSong() {
+  if (count_ < 2) return false;
+  return openSong((current_ + 1) % count_);
+}
+
+bool SdSource::previousSong() {
+  if (count_ < 2) return false;
+  return openSong((current_ + count_ - 1) % count_);
+}
+
+#endif  // SONG_SD

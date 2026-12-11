@@ -225,3 +225,15 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   CS, MOSI, MISO, SCLK, GND, VCC; jumpers as shipped. Diagram now marks DAC/amp/speaker as built and working.
 - Still open before SD code: which SPI hardware block the SPI library uses (probe written, board was unplugged).
   No SD code exists; wiring alone changes nothing.
+
+## 12/10: microSD song playback written
+- Hari wired the breakout (all parts on the board's 3V3). Probe: the SPI library uses hardware block 2 (no clash with
+  the DAC on block 0 or the gyro on block 1). `tools/sketches/sd_test`: card found on 3.3 V (blank card).
+- Decisions (Hari): Arduino SD library; songs SONG1..SONG9.WAV, all valid ones used (gaps / wrong format skipped
+  with the reason printed); start with the first; the current song loops; nextSong()/previousSong() written but
+  not connected to a gesture; only with build flag `-DSONG_SD`; if the card or songs fail, play the built-in song.
+  Claude's default, changeable: 250 ms read-ahead buffer (4 KB RAM).
+- New: `sd_source.h/.cpp` (SdSource: WAV header check, 512-byte reads into the buffer, loop), hook in audio.cpp,
+  `-DSPEAKER_DEBUG` also prints late card samples, `sd_card/` test files, `tools/check_wav.py`,
+  `docs/audio/SD_SONG_FORMAT.md` (Audacity / FFmpeg conversion guide).
+- Compiles (SD, wired, MIDI builds). NOT yet run with songs on the card.

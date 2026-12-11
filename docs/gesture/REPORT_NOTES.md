@@ -110,3 +110,10 @@ fallback (`-DDAC_USE_LIBRARY`, branch `backup-dac-library`). Design: hardware ti
 a 2-byte transfer from a ring buffer, so timing no longer depends on the main loop. Evidence: 0 missed samples in
 20 s with the song and gesture detection running. Side checks before this: sine test 0 late samples; big vs small
 swing sounded the same (no amp overload at mid knob); silent gaps (no power noise).
+
+## 12/10 - Songs from a microSD card (design decisions)
+Why: flash holds ~50 s of 8 kHz audio; the card holds hours and songs can change without re-uploading. It does not
+improve quality (8 kHz is the DAC limit). Choices (Hari): plain WAV (PCM 16-bit mono 8 kHz) rather than MP3 (no
+decoding on the board); Arduino SD library (simplest; switch to SdFat only if too slow); SONG1..9 with skipping of
+bad files; fall back to the built-in song so the demo always has sound; opt-in build flag. Checked first: SPI uses
+hardware block 2, so it cannot clash with the I2C blocks used by the DAC and gyro.

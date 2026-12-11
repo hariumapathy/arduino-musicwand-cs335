@@ -8,7 +8,8 @@
 #ifdef SONG_MIDI  // build flag: play the MIDI tune
 
 #include "midi_data.h"
-static MidiSource song(midi_song, sizeof(midi_song));
+static MidiSource midiSong(midi_song, sizeof(midi_song));
+static SongSource *song = &midiSong;
 
 #else  // default: play the recording
 
@@ -16,7 +17,13 @@ static MidiSource song(midi_song, sizeof(midi_song));
 // the samples in flash; without it they would not fit in RAM.
 const
 #include "song_data.h"
-static PcmSource song(song_raw, sizeof(song_raw));
+static PcmSource flashSong(song_raw, sizeof(song_raw));
+static SongSource *song = &flashSong;
+
+#ifdef SONG_SD  // build flag: play SONG1..SONG9.WAV from the microSD card; the recording above is the fallback
+#include "sd_source.h"
+static SdSource sdSong(10);  // chip select on D10
+#endif
 
 #endif
 
@@ -27,7 +34,13 @@ static Gesture toneFor = Gesture::None;
 static float phase = 0;
 
 void audioBegin() {
-  song.begin();  // unusable song data plays as silence
+#ifdef SONG_SD
+  if (sdSong.begin()) {  // card + at least one valid song found
+    song = &sdSong;
+    return;
+  }  // otherwise the reason is printed and the built-in recording plays (decided by Hari, 12/10)
+#endif
+  song->begin();  // unusable song data plays as silence
 }
 
 void audioOnGesture(const GestureEvent &event) {
@@ -36,7 +49,17 @@ void audioOnGesture(const GestureEvent &event) {
 }
 
 void audioRender(int16_t *block) {
-  song.read(block, SPEAKER_BLOCK);
+  song->read(block, SPEAKER_BLOCK);
+#if defined(SONG_SD) && defined(SPEAKER_DEBUG) && SPEAKER_OUTPUT != SPEAKER_LAPTOP
+  static uint32_t lastReport = 0;
+  if (song == &sdSong && Serial && millis() - lastReport > 5000) {
+    lastReport = millis();
+    Serial.print("[sd] song ");
+    Serial.print(sdSong.currentSongNumber());
+    Serial.print(", samples the card delivered late: ");
+    Serial.println(sdSong.starvedSamples());
+  }
+#endif
 
   for (size_t i = 0; i < SPEAKER_BLOCK && toneLeft > 0; i++, toneLeft--) {
     float freq;

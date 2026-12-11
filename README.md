@@ -68,6 +68,7 @@ NOT part of the wand program.
 | `song_source.h` | audio | Common interface for anything that produces a song |
 | `pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
 | `midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
+| `sd_source.*` | audio | Plays SONG1..SONG9.WAV from the microSD card (`-DSONG_SD`) |
 | `speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
 
 **On the laptop**
@@ -76,10 +77,11 @@ NOT part of the wand program.
 |---|---|
 | `listen.py` (Windows), `listen.sh` (macOS) | Use the laptop as the wand's speaker |
 | `tools/` | Recording, plotting and testing tools + small test sketches ([`tools/README.md`](tools/README.md)) |
+| `sd_card/` | Test WAV files to copy onto the microSD card |
 | `data/` | Recorded motion data used to tune and test the detector ([`data/README.md`](data/README.md)) |
 | `docs/gesture/` | Gesture side: how the detector works, decisions, project log ([start here](docs/gesture/README.md)) |
 | `docs/hardware/` | Parts, pins, wiring and code diagrams |
-| `docs/audio/` | Ideas for audio effects (proposal, nothing decided) |
+| `docs/audio/` | Audio effect options (proposal) and how to make songs for the microSD card |
 | `docs/hardware/photos/` | Photos of the build (e.g. the amp solder check) |
 | `CLAUDE.md`, `docs/claude_context/` | Background and working rules for coding agents (Claude); also a quick project summary for people |
 
@@ -95,6 +97,7 @@ file needs editing, and flags can be combined inside the quotes.
 | `-DSONG_MIDI`         | Play the MIDI tune instead of the recording            |
 | `-DSPEAKER_OUTPUT=2`  | Sound through the wired DAC -> amp -> speaker; gesture names are printed |
 | `-DSPEAKER_DEBUG`     | With `=2`: every 5 s, print missed samples (`underruns`, should stay 0) |
+| `-DSONG_SD`           | Play SONG1..SONG9.WAV from the microSD card (built-in song if none); see `docs/audio/SD_SONG_FORMAT.md` |
 | `-DDAC_USE_LIBRARY`   | With `=2`: old, simpler DAC code via the Adafruit library (too slow: scratchy) |
 
 To read the printed gestures:
