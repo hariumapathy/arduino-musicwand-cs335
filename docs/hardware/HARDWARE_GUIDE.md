@@ -163,7 +163,8 @@ Unplug USB and batteries while wiring. Use the breadboard's long side rows as a 
 | 4 | DAC GND | GND row | black |
 | 5 | DAC SDA | Arduino A4 | blue |
 | 6 | DAC SCL | Arduino A5 | yellow/orange |
-| 7 | DAC VOUT | amp A+ | green |
+| 7 | DAC VOUT | amp A+, **through a 1 kΩ resistor** instead of a plain wire (12/11; was a green wire) | resistor |
+| 7b | 47 nF capacitor | from the amp A+ row to the GND row (either way round) | capacitor |
 | 8 | amp A- | GND row | black |
 | 9 | amp GND | GND row | black |
 | 10 | amp VIN | 3V3 row (option A) **or** battery + (option B; battery - to GND row) | red |
@@ -178,6 +179,10 @@ Unplug USB and batteries while wiring. Use the breadboard's long side rows as a 
 | later | button | D2 and GND row | any |
 
 The DAC and amp may need their header pins soldered first (press-fit pins do not make reliable contact).
+
+**Low-pass filter, rows 7 and 7b (added 12/11, untested):** the 1 kΩ resistor (bands brown, black, red) and the
+47 nF capacitor (printed "473") smooth the DAC's staircase steps, which cause the "static". Cutoff about 3.4 kHz;
+2.2 kΩ + 22 nF gives the same. Wiring without the filter: `diagrams/wiring_diagram_before_filter.svg`.
 
 **microSD wires 13-18 (added 12/10):** the breakout's header pins are in this order: **CS, MOSI, MISO, SCLK, GND,
 VCC** (from Soldered's pinout). Match each wire by the printed label, not by position: the wires cross on the

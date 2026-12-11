@@ -272,3 +272,10 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Board: SONG8 skipped, "8000 Hz, 2 ch, 16-bit, format 1": the export was stereo (needs mono). Built-in song played.
 - The skip reason used to print only once at startup (before a monitor can connect). `-DSPEAKER_DEBUG` now repeats
   it in the card summary (rate, channels, bits, format per skipped file).
+
+## 12/11: low-pass filter
+- Hari: SONG8 (a vocal track, re-exported) plays, but the voice sounds really bad on the speaker.
+- Adding a low-pass filter with parts Hari has: 1 kohm resistor in place of the DAC VOUT -> amp A+ wire, 47 nF
+  capacitor from A+ to GND (cutoff ~3.4 kHz). Not yet listened to.
+- Diagrams: wiring_diagram.svg now shows the filter; the previous version is kept as
+  wiring_diagram_before_filter.svg. HARDWARE_GUIDE checklist rows 7 / 7b updated.
