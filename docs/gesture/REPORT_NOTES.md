@@ -102,3 +102,11 @@ Evidence: `tools/sketches/dac_timing` on the board. Adafruit `setVoltage` ~190 u
 write ~135 us; 8 kHz needs < 125 us including the rest of the loop. Raising the I2C clock to 1 MHz changed nothing,
 so the cost is library overhead per transaction. Symptom: scratchy, broken-up sound after the amp was fixed.
 Decision: pending (options: direct I2C hardware access, lower sample rate, PWM output).
+
+## 12/10 - DAC driven through the I2C hardware directly (option A)
+Problem: Wire library DAC writes ~190 us vs 125 us budget at 8 kHz. Options: direct hardware (keep DAC, 8 kHz),
+lower sample rate (muffled), PWM output (rewire, drop DAC). Chosen by Hari: direct hardware, old code kept as
+fallback (`-DDAC_USE_LIBRARY`, branch `backup-dac-library`). Design: hardware timer interrupt every 125 us starts
+a 2-byte transfer from a ring buffer, so timing no longer depends on the main loop. Evidence: 0 missed samples in
+20 s with the song and gesture detection running. Side checks before this: sine test 0 late samples; big vs small
+swing sounded the same (no amp overload at mid knob); silent gaps (no power noise).

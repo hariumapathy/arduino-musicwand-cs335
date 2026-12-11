@@ -203,3 +203,14 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Hari: the 1 s gaps are completely silent, so no power/ground hum. Remaining cause of the test buzz: the 4000/s
   staircase fizz and/or the small speaker. Hardware chain judged OK. Next: option A (direct I2C hardware writes,
   8000/s) for the song, needs Dylan's OK; optional RC low-pass (e.g. 1 kohm + 47 nF) between DAC VOUT and amp A+.
+
+## 12/10: option A implemented (direct I2C hardware for the DAC)
+- Hari approved option A on his branch (Dylan owns main; no need for his OK while it stays on `gesture-detection`).
+  Backup of the old version: branch `backup-dac-library` (commit f7dbe08), and build flag `-DDAC_USE_LIBRARY`.
+- Probe on the board: Wire drives A4/A5 with I2C block 0 (TWI mode, SCL P0.02, SDA P0.31); block 1 unused before
+  the IMU starts; TIMER4 and PPI unused.
+- speaker.cpp (`SPEAKER_OUTPUT=2`): library only for setup; then block 0 is switched to TWIM mode; a TIMER4
+  interrupt every 125 us takes the next sample from a 256-sample ring buffer and starts a 2-byte fast-mode write
+  (~1 us CPU, ~68 us on the wires). speakerWrite fills the ring and waits when full (paces the loop).
+- Measured on the board, real gestures + song, 20 s: underruns 0, busy ticks 2, bus errors 0.
+  All 6 build combinations compile. Not yet checked: how it sounds (Hari to listen), gestures + sound together.

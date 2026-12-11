@@ -93,6 +93,9 @@ file needs editing, and flags can be combined inside the quotes.
 | `-DFAKE_GESTURES`     | Simulated flick up, flick down, shake, one every 3 s   |
 | `-DSPEAKER_OUTPUT=3`  | No sound; detected gestures are printed                |
 | `-DSONG_MIDI`         | Play the MIDI tune instead of the recording            |
+| `-DSPEAKER_OUTPUT=2`  | Sound through the wired DAC -> amp -> speaker; gesture names are printed |
+| `-DSPEAKER_DEBUG`     | With `=2`: every 5 s, print missed samples (`underruns`, should stay 0) |
+| `-DDAC_USE_LIBRARY`   | With `=2`: old, simpler DAC code via the Adafruit library (too slow: scratchy) |
 
 To read the printed gestures:
 
@@ -128,10 +131,13 @@ below, then put `const` before `unsigned char midi_song[]` in the result and
 
 ## Real wired speaker
 
-Wiring: MCP4725 DAC, amplifier, speaker. Install the DAC library, then set
-`SPEAKER_OUTPUT` to `SPEAKER_MCP4725` in `speaker.h` and upload:
+Wiring: MCP4725 DAC, amplifier, speaker (see `docs/hardware/HARDWARE_GUIDE.md`). Install the DAC library once,
+then upload with `-DSPEAKER_OUTPUT=2`:
 
     arduino-cli lib install "Adafruit MCP4725"
+    arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> --build-property "compiler.cpp.extra_flags=-DSPEAKER_OUTPUT=2" .
 
-This path compiles but has not been tried on hardware. For different parts, add
-another branch in `speaker.cpp`.
+Works on hardware since 12/10 (branch `gesture-detection`). Through the Wire library one DAC write took ~190 us,
+too slow for 8 kHz (125 us per sample), so the sound was scratchy. `speaker.cpp` now drives the chip's I2C
+hardware directly from a 125 us hardware timer (measured: 0 missed samples). The old version is kept behind
+`-DDAC_USE_LIBRARY` and on branch `backup-dac-library`. For different parts, add another branch in `speaker.cpp`.
