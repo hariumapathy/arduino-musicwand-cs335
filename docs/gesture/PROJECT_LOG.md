@@ -214,3 +214,7 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   (~1 us CPU, ~68 us on the wires). speakerWrite fills the ring and waits when full (paces the loop).
 - Measured on the board, real gestures + song, 20 s: underruns 0, busy ticks 2, bus errors 0.
   All 6 build combinations compile. Not yet checked: how it sounds (Hari to listen), gestures + sound together.
+- Hari listened (12/10): "maybe" better than before. At medium knob it sounds like a budget speaker; turning the
+  knob up brings back scratchiness (likely the amp/speaker running out of headroom on 3.3 V; not measured).
+- Branch `backup-dac-library` got one last commit (README banner: frozen archive, delete after the project) and is
+  not to be touched again. All work continues on `gesture-detection`. `main` untouched (Dylan's).
