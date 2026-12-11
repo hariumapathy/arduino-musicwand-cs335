@@ -26,7 +26,7 @@ one big wobble or a flick is never enough.
 
 ## Where the numbers are
 All thresholds are in the `cfg` block at the top of gesture.cpp (plain constants). To change a number, edit it,
-upload, and re-run the PC test: `sh tools/host_test/run_host_test.sh . data`.
+upload, and re-run the PC test: `sh tools/host_test/run_host_test.sh src/gesture data`.
 Measured on 2 people only; "other" motion in the data is still gentle, so false triggers from hard everyday motion
 (walking, waving, twisting) are NOT yet ruled out.
 

@@ -5,7 +5,7 @@
 
 #include <string.h>
 
-#include "speaker.h"
+#include "../speaker/speaker.h"
 
 // Messages go to the Serial Monitor, except when the audio itself streams over USB (laptop mode).
 #if SPEAKER_OUTPUT != SPEAKER_LAPTOP

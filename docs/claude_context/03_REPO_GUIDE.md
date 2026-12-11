@@ -1,18 +1,22 @@
 # The team repo: https://github.com/hariumapathy/arduino-musicwand-cs335
 
-Branches: `main` (shared), `gesture-detection` (Hari's gesture work + all docs, tools and data, until reviewed).
+Branches: `main` (shared), `gesture-detection` (Hari's gesture work), `refactor` (12/11: layout and docs cleanup);
+no branch is off limits (rule removed 12/11), except the frozen `backup-dac-library`.
 Since 12/9 everything about the project lives in this repo; nothing is kept outside it.
 
 ## Files
 | File | Side | Purpose |
 |---|---|---|
-| `gesture.h` | shared | The contract: `enum class Gesture {None, FlickUp, FlickDown, Shake}`, `GestureEvent`, `gestureBegin()`, `gestureRead()` |
-| `gesture.cpp` | gesture (Hari) | Detector. `gestureRead()` is called ~every 8 ms; must return in < 2 ms; no delay(); report each gesture once |
-| `gesture_fake.cpp` | gesture | `-DFAKE_GESTURES`: one simulated gesture every 3 s, for audio testing |
-| `audio.h/.cpp`, `*_source.*`, `song_data.h`, `midi_*` | audio (Dylan) | Song playback (PCM recording or MIDI synth) and the effect per gesture (`audioOnGesture`) |
-| `speaker.h/.cpp` | audio | Output: `SPEAKER_LAPTOP` (USB stream), `SPEAKER_MCP4725` (DAC), `SPEAKER_NONE` (debug text) |
+The wand program is the `.ino` plus `src/` (since 12/11: `src/gesture`, `src/audio`, `src/speaker`).
+| File | Side | Purpose |
+|---|---|---|
+| `src/gesture/gesture.h` | shared | The contract: `enum class Gesture {None, FlickUp, FlickDown, Shake}`, `GestureEvent`, `gestureBegin()`, `gestureRead()` |
+| `src/gesture/gesture.cpp` | gesture (Hari) | Detector. `gestureRead()` is called ~every 8 ms; must return in < 2 ms; no delay(); report each gesture once |
+| `src/gesture/gesture_fake.cpp` | gesture | `-DFAKE_GESTURES`: one simulated gesture every 3 s, for audio testing |
+| `src/audio/audio.h/.cpp`, `*_source.*`, `song_data.h`, `midi_*` | audio (Dylan) | Song playback (PCM recording, MIDI synth or SD card) and the effect per gesture (`audioOnGesture`) |
+| `src/speaker/speaker.h/.cpp` | audio | Output: `SPEAKER_LAPTOP` (USB stream), `SPEAKER_MCP4725` (DAC), `SPEAKER_NONE` (debug text) |
 | `arduino-musicwand-cs335.ino` | shared | Glue: gesture -> audioOnGesture, then render + write one 64-sample block per loop |
-| `listen.py` / `listen.sh` | tools | Play the USB-streamed audio on the laptop (Windows / macOS) |
+| `tools/listen.py` / `tools/listen.sh` | tools | Play the USB-streamed audio on the laptop (Windows / macOS) |
 
 Rule from the README: `gesture.h`, `audio.h` and the `.ino` are shared - agree with the partner before changing them.
 The `Gesture` enum order is used by the .ino's debug name table; adding values means editing the .ino too.
@@ -29,6 +33,6 @@ The `Gesture` enum order is used by the .ino's debug name table; adding values m
 `-DGESTURE_DEBUG` (only with `-DSPEAKER_OUTPUT=3`) prints each gesture's strength and the slowest gestureRead every 5 s.
 
 ## Test without a board (needs g++: WSL, Linux or macOS)
-    sh tools/host_test/run_host_test.sh . data
+    sh tools/host_test/run_host_test.sh src/gesture data
 Compiles the real gesture.cpp against stand-in Arduino/IMU headers and replays every CSV in `data/`.
 Expected: "files with a wrong result: 0". Run it after every change to thresholds.

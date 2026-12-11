@@ -63,7 +63,7 @@ Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every l
 | 12/8 | Gyro read directly over I2C at 400 kHz, library only for setup: 5.5 ms -> 0.65 ms per call |
 | 12/8 | Skipped library cross-axis correction accepted (measured <= ~18 dps at gz = 1000) |
 | 12/8 | Stray flick down: no fix yet; gather data first ("wait for calm" tried and rejected) |
-| 12/8 | Work lives on `gesture-detection` until Hari and Dylan review and merge |
+| 12/8 | Work lives on `gesture-detection` until Hari and Dylan review and merge (dropped 12/11: no branch is gated; `main` is already merged) |
 
 ## Test status (2026-12-08)
 
@@ -84,11 +84,11 @@ Details: `DETECTOR_EXPLAINED.md` (short), `GESTURE_CODE_WALKTHROUGH.md` (every l
     $cli = "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"   # or plain arduino-cli if installed
     & $cli compile --upload -b arduino:mbed_nano:nano33ble -p COM6 --build-property "compiler.cpp.extra_flags=-DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG" .
     python tools/gesture_test.py --person <name> --guided        # pip install pyserial
-    sh tools/host_test/run_host_test.sh . data                    # PC replay test; needs g++ (WSL/macOS/Linux)
+    sh tools/host_test/run_host_test.sh src/gesture data                    # PC replay test; needs g++ (WSL/macOS/Linux)
 
 Run the replay test after any change to `gesture.cpp` thresholds. Expected last line: `files with a wrong result: 0`.
 
-## Before merging to main (checklist)
+## Before merging to main (checklist; 12/11: `gesture-detection` is already in `main`, kept as a sanity list)
 
 1. `git diff main...gesture-detection -- gesture.h audio.h arduino-musicwand-cs335.ino` shows only the `.ino` printing change above, and Dylan has agreed to it.
 2. If `main` changed `gesture.h` meanwhile, update `gesture.cpp` to match and re-run the replay test.

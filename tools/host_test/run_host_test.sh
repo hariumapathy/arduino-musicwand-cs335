@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compiles the real gesture.cpp for a PC and replays recordings through it.
-# Usage:  tools/host_test/run_host_test.sh <folder with gesture.cpp and gesture.h> <data folder>
+# Usage:  tools/host_test/run_host_test.sh <folder with gesture.cpp and gesture.h, i.e. src/gesture> <data folder>
 # Needs g++ (Linux, macOS, or WSL on Windows).
 set -e
 SRC="$1"; DATA="$2"

@@ -30,7 +30,7 @@
 
 // Debug text is only allowed when no audio is going over USB and -DGESTURE_DEBUG is set.
 #if defined(GESTURE_DEBUG)
-#include "speaker.h"
+#include "../speaker/speaker.h"
 #if SPEAKER_OUTPUT == SPEAKER_NONE
 #define GDBG 1
 #endif

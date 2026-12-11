@@ -5,16 +5,12 @@ Team: Hari Umapathy (gesture detection, `gesture.cpp`) and Dylan Sommer (sound s
 Demo Thu 2026-12-17; written report the same week. Everything about the project lives in this repo.
 
 ## How to work with the team (standing instructions)
-- Hari and Dylan know almost nothing about hardware. Explain step by step, assume no background,
-  and answer naive follow-ups properly. Do not skip steps.
+- Hari and Dylan are new to hardware. Explain hardware terms the first time they come up.
 - Do NOT make design decisions silently. Propose, explain the trade-off, and let Hari/Dylan approve.
   Record approved decisions in `docs/gesture/PROJECT_LOG.md` and, with evidence, in `docs/gesture/REPORT_NOTES.md`.
 - Say plainly what is untested. Nothing has run on the real board unless the log says so.
-- Both use Windows (PowerShell, arduino-cli, Python + pyserial). Give Windows commands first.
-- Branches (Hari, 12/10): all work happens on `gesture-detection`. `main` is Dylan's: never touch it.
-  `backup-dac-library` is a frozen archive: never commit to it again (delete only after the whole project).
-- On `gesture-detection`, shared files (`gesture.h`, `audio.h`, `audio.cpp`, `speaker.*`, the `.ino`) may be changed
-  without Dylan's OK (Hari, 12/10); he reviews before anything reaches `main`.
+- Hari uses Windows (PowerShell), Dylan uses macOS. Give the command for both when they differ.
+- `backup-dac-library` is a frozen archive: never commit to it again (delete only after the whole project).
 - Commit or push only when asked.
 
 ## Where things are
@@ -24,8 +20,9 @@ Demo Thu 2026-12-17; written report the same week. Everything about the project 
 - `docs/gesture/README.md`: gesture side index (what this branch changes, contract, tests, merge checklist).
 - `docs/hardware/`: parts, pins, power, wiring guide, diagrams, photos. `docs/audio/`: effect options.
 - `tools/README.md`, `data/README.md`: tools, test sketches, recordings.
-- arduino-cli on Hari's PC lives inside the Arduino IDE install (not on PATH):
+- **Hari's PC only:** arduino-cli lives inside the Arduino IDE install (not on PATH):
   `$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe`. Board port: COM6.
+  (On Dylan's Mac, `arduino-cli` is on PATH via Homebrew; the port looks like `/dev/cu.usbmodem1301`.)
 
 @docs/claude_context/00_PROJECT_BRIEF.md
 @docs/claude_context/02_DECISIONS_AND_STATUS.md

@@ -1,7 +1,7 @@
 // Connects the gesture side to the audio side. Keep logic out of this file.
-#include "audio.h"
-#include "gesture.h"
-#include "speaker.h"
+#include "src/audio/audio.h"
+#include "src/gesture/gesture.h"
+#include "src/speaker/speaker.h"
 
 // Text over USB is allowed unless the audio itself goes over USB (laptop mode).
 #define CAN_PRINT (SPEAKER_OUTPUT != SPEAKER_LAPTOP)

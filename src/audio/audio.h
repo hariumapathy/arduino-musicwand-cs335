@@ -1,7 +1,7 @@
 // What the main sketch needs from the audio side.
 #pragma once
-#include "gesture.h"
-#include "speaker.h"
+#include "../gesture/gesture.h"
+#include "../speaker/speaker.h"
 
 void audioBegin();
 

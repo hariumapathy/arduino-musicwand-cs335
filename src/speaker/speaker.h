@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define SPEAKER_LAPTOP 1   // stream samples over USB; play them with ./listen.sh
+#define SPEAKER_LAPTOP 1   // stream samples over USB; play them with tools/listen.sh
 #define SPEAKER_MCP4725 2  // MCP4725 DAC -> amplifier -> wired speaker
 #define SPEAKER_NONE 3     // no sound; USB serial is free for debug text
 

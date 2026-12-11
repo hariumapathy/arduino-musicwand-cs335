@@ -258,6 +258,12 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   interrupt an old one. Volume and echo level glide over ~12 ms so there are no clicks. Numbers are constants at the
   top of `audio.cpp` to tune by ear.
 - MIDI source kept (Dylan), including `setTempo`/`setPitch`; not used by the gesture mapping yet.
+- Rules in `CLAUDE.md` changed (Dylan, on branch `refactor`): removed "all work on `gesture-detection`, `main` is
+  Dylan's, never touch it" and the shared-files review rule; commands now cover Windows and macOS; the hardware-newbie
+  rule shortened; the `arduino-cli` path/COM6 line marked "Hari's PC only". Hari to be told.
+- Firmware moved into `src/gesture`, `src/audio`, `src/speaker` (Dylan asked for a tidier layout); `listen.*` moved to
+  `tools/`. Move only, no code changes beyond include paths: all 6 build modes compile to the same sizes, and the
+  gesture replay test still gives 0 wrong results (now `sh tools/host_test/run_host_test.sh src/gesture data`).
 - Tested on the Mac only (effects test against the real song data: gain 1.5x / 2.0x cap / 0.25x floor, echo audible
   and fully gone after the second shake, no wrap-around). All 6 build modes compile. NOT yet run on the board:
   listen for clicks, check the loop still keeps up (`-DSPEAKER_DEBUG` underruns should stay 0).

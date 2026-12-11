@@ -29,7 +29,7 @@ Find the port (`/dev/cu.usbmodem...` or `COM...`), then upload from this folder:
     arduino-cli board list
     arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> .
 
-Play the audio with `./listen.sh` (macOS) or `py listen.py` (Windows).
+Play the audio with `tools/listen.sh` (macOS) or `py tools/listen.py` (Windows).
 
 - If you hear nothing right after an upload, the board may still have been
   restarting. Stop the player and start it again.
@@ -52,30 +52,30 @@ shared: agree before changing them.
 
 ## What every file is
 
-Arduino builds every `.cpp`/`.h` in this top folder into one program, so the
-wand's code has to live here. Everything in `tools/`, `docs/` and `data/` is
+The wand program is the `.ino` file plus everything under `src/` (Arduino
+compiles `src/` automatically). Everything in `tools/`, `docs/` and `data/` is
 NOT part of the wand program.
 
-**The wand program (top folder)**
+**The wand program**
 
 | File | Side | What it is |
 |---|---|---|
 | `arduino-musicwand-cs335.ino` | shared | Main loop: read gesture, tell audio, send sound to the speaker |
-| `gesture.h` | shared | The contract: gesture names and the two gesture functions |
-| `gesture.cpp` | gesture | The real detector (gyro based) |
-| `gesture_fake.cpp` | gesture | Fake gestures every 3 s, used instead with `-DFAKE_GESTURES` |
-| `audio.h`, `audio.cpp` | audio | Plays the song and reacts to gestures |
-| `song_source.h` | audio | Common interface for anything that produces a song |
-| `pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
-| `midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
-| `sd_source.*` | audio | Plays SONG1..SONG9.WAV from the microSD card (`-DSONG_SD`) |
-| `speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
+| `src/gesture/gesture.h` | shared | The contract: gesture names and the two gesture functions |
+| `src/gesture/gesture.cpp` | gesture | The real detector (gyro based) |
+| `src/gesture/gesture_fake.cpp` | gesture | Fake gestures every 3 s, used instead with `-DFAKE_GESTURES` |
+| `src/audio/audio.h`, `audio.cpp` | audio | Plays the song and applies the effect for each gesture |
+| `src/audio/song_source.h` | audio | Common interface for anything that produces a song |
+| `src/audio/pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
+| `src/audio/midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
+| `src/audio/sd_source.*` | audio | Plays SONG1..SONG9.WAV from the microSD card (`-DSONG_SD`) |
+| `src/speaker/speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
 
 **On the laptop**
 
 | Path | What it is |
 |---|---|
-| `listen.py` (Windows), `listen.sh` (macOS) | Use the laptop as the wand's speaker |
+| `tools/listen.py` (Windows), `tools/listen.sh` (macOS) | Use the laptop as the wand's speaker |
 | `tools/` | Recording, plotting and testing tools + small test sketches ([`tools/README.md`](tools/README.md)) |
 | `sd_card/` | Test WAV files to copy onto the microSD card |
 | `data/` | Recorded motion data used to tune and test the detector ([`data/README.md`](data/README.md)) |
@@ -122,7 +122,7 @@ from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Maple_Leaf_Rag_
 To use a different one (needs SoX and `xxd`; delete `song_raw` afterwards):
 
     sox input.mp3 -t raw -r 8000 -c 1 -e signed -b 16 -L song_raw trim 0 15 gain -n -6
-    xxd -i -n song_raw song_raw song_data.h
+    xxd -i -n song_raw song_raw src/audio/song_data.h
 
 ### The MIDI tune
 
@@ -130,7 +130,7 @@ To use a different one (needs SoX and `xxd`; delete `song_raw` afterwards):
 below, then put `const` before `unsigned char midi_song[]` in the result and
 `#include <stdint.h>` above it:
 
-    xxd -i -n midi_song yourfile.mid midi_data.h
+    xxd -i -n midi_song yourfile.mid src/audio/midi_data.h
 
 ## Real wired speaker
 
