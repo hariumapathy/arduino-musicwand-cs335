@@ -267,3 +267,8 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Tested on the Mac only (effects test against the real song data: gain 1.5x / 2.0x cap / 0.25x floor, echo audible
   and fully gone after the second shake, no wrap-around). All 6 build modes compile. NOT yet run on the board:
   listen for clicks, check the loop still keeps up (`-DSPEAKER_DEBUG` underruns should stay 0).
+
+## 12/11: Hari's own SONG8.WAV skipped
+- Board: SONG8 skipped, "8000 Hz, 2 ch, 16-bit, format 1": the export was stereo (needs mono). Built-in song played.
+- The skip reason used to print only once at startup (before a monitor can connect). `-DSPEAKER_DEBUG` now repeats
+  it in the card summary (rate, channels, bits, format per skipped file).

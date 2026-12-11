@@ -28,6 +28,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
   uint8_t h[12];
   if (f.read(h, 12) != 12 || memcmp(h, "RIFF", 4) != 0 || memcmp(h + 8, "WAVE", 4) != 0) {
     SD_PRINT(name); SD_PRINT(": skipped, not a WAV file\n");
+    skips_[checking_].why = "not a WAV file";
     return false;
   }
   bool haveFormat = false;
@@ -42,6 +43,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
       uint16_t format = readU16(fmt), channels = readU16(fmt + 2), bits = readU16(fmt + 14);
       uint32_t rate = readU32(fmt + 4);
       if (format != 1 || channels != 1 || rate != SongSource::RATE || bits != 16) {
+        skips_[checking_] = {"wrong format", rate, channels, bits, format};
         SD_PRINT(name); SD_PRINT(": skipped, it is ");
         SD_PRINT(rate); SD_PRINT(" Hz, "); SD_PRINT(channels); SD_PRINT(" channel(s), ");
         SD_PRINT(bits); SD_PRINT("-bit, format "); SD_PRINT(format);
@@ -56,6 +58,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
       if (info.dataBytes > f.size() - start) info.dataBytes = (f.size() - start) & ~1UL;  // cut-off file
       if (info.dataBytes < 2) {
         SD_PRINT(name); SD_PRINT(": skipped, no samples\n");
+        skips_[checking_].why = "no samples";
         return false;
       }
       return true;
@@ -63,6 +66,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
     f.seek(start + size + (size & 1));  // chunks are padded to an even length
   }
   SD_PRINT(name); SD_PRINT(": skipped, WAV header not understood\n");
+  skips_[checking_].why = "WAV header not understood";
   return false;
 }
 
@@ -80,6 +84,7 @@ bool SdSource::begin() {
     File f = SD.open(name);
     if (!f) continue;  // gaps are fine
     WavInfo info;
+    checking_ = n;
     if (checkWav(f, info, name)) {
       numbers_[count_] = n;
       infos_[count_] = info;
@@ -179,11 +184,26 @@ void SdSource::printSummary(Print &out) const {
   out.print(" us, loops ");
   out.print(loops_);
   if (skippedMask_) {
-    out.print("; skipped (wrong format):");
+    out.print("; skipped:");
     for (int n = 1; n <= MAX_SONGS; n++) {
       if (skippedMask_ & (1 << n)) {
+        const SkipInfo &k = skips_[n];
         out.print(" SONG");
         out.print(n);
+        out.print(" (");
+        out.print(k.why ? k.why : "?");
+        if (k.rate) {
+          out.print(": ");
+          out.print(k.rate);
+          out.print(" Hz, ");
+          out.print(k.channels);
+          out.print(" ch, ");
+          out.print(k.bits);
+          out.print("-bit, format ");
+          out.print(k.format);
+          out.print("; need 8000 Hz, 1 ch, 16-bit, format 1");
+        }
+        out.print(")");
       }
     }
   }

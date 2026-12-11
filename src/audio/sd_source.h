@@ -48,6 +48,13 @@ class SdSource : public SongSource {
   int cs_;
   bool cardFound_ = false;
   uint16_t skippedMask_ = 0;  // bit n set = SONGn.WAV exists but was skipped (wrong format)
+  struct SkipInfo {
+    const char *why;  // short reason
+    uint32_t rate;
+    uint16_t channels, bits, format;  // 0 if the header was not read that far
+  };
+  SkipInfo skips_[MAX_SONGS + 1] = {};  // indexed by song number 1..9
+  int checking_ = 0;                    // song number being checked (for recording the reason)
   int count_ = 0;
   int current_ = 0;
   uint8_t numbers_[MAX_SONGS];  // which SONGn files are valid, e.g. {1, 3, 4}
