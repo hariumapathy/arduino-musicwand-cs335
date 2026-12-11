@@ -195,3 +195,8 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Wrote `tools/sketches/dac_sine_test`: 440 Hz sine, 4000 samples/s (raw 2-byte DAC writes, ~135 us each),
   50 ms fades, no printing during the tone, counts late samples. Math explained in docs/hardware/SINE_TEST_MATH.md.
   Compiles; NOT yet run on the board.
+- Ran on the board: 0 late samples on every tone. Hari: sine sounds like a buzz, worse when the amp knob is turned
+  up (kept at midway). Fade not audible (expected: 50 ms only removes clicks).
+- Changed the test to alternate a BIG (450) and SMALL (120) swing. Hari: both sound similar, only the volume differs.
+  So amp overload is NOT the main cause at midway knob. Remaining suspects: the staircase "fizz" of 4000 samples/s
+  (images near 3.5-4.5 kHz, which a small speaker reproduces well), the speaker itself, or power/ground noise.
