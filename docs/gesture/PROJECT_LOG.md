@@ -200,3 +200,6 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Changed the test to alternate a BIG (450) and SMALL (120) swing. Hari: both sound similar, only the volume differs.
   So amp overload is NOT the main cause at midway knob. Remaining suspects: the staircase "fizz" of 4000 samples/s
   (images near 3.5-4.5 kHz, which a small speaker reproduces well), the speaker itself, or power/ground noise.
+- Hari: the 1 s gaps are completely silent, so no power/ground hum. Remaining cause of the test buzz: the 4000/s
+  staircase fizz and/or the small speaker. Hardware chain judged OK. Next: option A (direct I2C hardware writes,
+  8000/s) for the song, needs Dylan's OK; optional RC low-pass (e.g. 1 kohm + 47 nF) between DAC VOUT and amp A+.
