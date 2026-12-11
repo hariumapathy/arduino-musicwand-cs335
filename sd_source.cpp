@@ -123,11 +123,18 @@ void SdSource::refill(int maxReads) {
     uint32_t chunk = 512;
     if (chunk > BUF_BYTES - at) chunk = BUF_BYTES - at;  // stop at the buffer's end, wrap next time
     if (left_ == 0) {  // end of the song: jump back to its first sample (loop)
+      uint32_t t0 = micros();
       file_.seek(infos_[current_].dataStart);
+      uint32_t dt = micros() - t0;
+      if (dt > slowestLoopSeekUs_) slowestLoopSeekUs_ = dt;
+      loops_++;
       left_ = infos_[current_].dataBytes;
     }
     if (chunk > left_) chunk = left_;
+    uint32_t t0 = micros();
     int got = file_.read(buf_ + at, chunk);
+    uint32_t dt = micros() - t0;
+    if (dt > slowestReadUs_) slowestReadUs_ = dt;
     if (got <= 0) return;  // card hiccup: try again next time
     bufHead_ += got;
     left_ -= got;
@@ -149,7 +156,9 @@ void SdSource::read(int16_t *out, size_t count) {
       starved_++;
     }
   }
-  refill(2);  // 64 samples = 128 bytes used per call; up to 2 x 512 bytes back, so it catches up after a hiccup
+  // 64 samples = 128 bytes used per call; one 512-byte read per call is 4x that, so it catches up after a hiccup.
+  // Only ONE read per call: a single read can take ~25 ms, and two in a row could empty the DAC's 32 ms line.
+  refill(1);
 }
 
 void SdSource::printSummary(Print &out) const {
@@ -163,6 +172,12 @@ void SdSource::printSummary(Print &out) const {
     out.print(" SONG");
     out.print(numbers_[i]);
   }
+  out.print("; slowest read ");
+  out.print(slowestReadUs_);
+  out.print(" us, slowest loop-seek ");
+  out.print(slowestLoopSeekUs_);
+  out.print(" us, loops ");
+  out.print(loops_);
   if (skippedMask_) {
     out.print("; skipped (wrong format):");
     for (int n = 1; n <= MAX_SONGS; n++) {

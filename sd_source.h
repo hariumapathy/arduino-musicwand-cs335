@@ -61,4 +61,7 @@ class SdSource : public SongSource {
   uint32_t bufHead_ = 0;  // where the next byte from the card goes
   uint32_t bufTail_ = 0;  // where the next byte to play is
   uint32_t starved_ = 0;
+  uint32_t slowestReadUs_ = 0;  // longest single card read (the main loop waits during it)
+  uint32_t slowestLoopSeekUs_ = 0;  // longest jump back to the song's start
+  uint32_t loops_ = 0;
 };

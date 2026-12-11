@@ -240,3 +240,14 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
 - Startup messages were printed before a monitor could connect, so `-DSPEAKER_DEBUG` now repeats a card summary
   every 5 s. On the board with the blank card: "card OK; valid: none. Playing the built-in song.", underruns 0.
   Fallback path works. Waiting for Hari to copy sd_card/*.WAV onto the card.
+
+## 12/11: SD test files on the card
+- Board report: "card OK; valid: SONG1 SONG2; skipped (wrong format): SONG3. Playing SONG1", card late samples 0.
+- But one DAC underrun burst (15-29 samples) appeared once, around the first loop of the song. Measured: slowest
+  single card read 25.6 ms (seek back to the start only 10 us). Two reads in one loop pass could exceed the DAC
+  line's 32 ms. Fix: at most one 512-byte read per audioRender (still 4x the 128 bytes used per pass).
+  Retest: 65 s, 4 song loops, underruns 0, card late samples 0.
+- Remaining risk: 25.6 ms is close to 32 ms. If clicks are heard, option: longer DAC line (e.g. 64 ms) at the cost
+  of 64 ms latency for gesture effects. Not changed (Hari to decide if needed).
+- Debug printout now also shows slowest card read, slowest loop-seek and loop count.
+- Next: Hari's own MP3 -> WAV songs; listen to real music quality.
