@@ -218,3 +218,10 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   knob up brings back scratchiness (likely the amp/speaker running out of headroom on 3.3 V; not measured).
 - Branch `backup-dac-library` got one last commit (README banner: frozen archive, delete after the project) and is
   not to be touched again. All work continues on `gesture-detection`. `main` untouched (Dylan's).
+
+## 12/10: microSD breakout being wired
+- Hari is wiring the Soldered 333050 microSD breakout. Wiring diagram + HARDWARE_GUIDE checklist updated: wires
+  13-18 (VCC 3V3, GND, SCLK D13, MISO D12, MOSI D11, CS D10); header order from Soldered's pinout v1.2.0:
+  CS, MOSI, MISO, SCLK, GND, VCC; jumpers as shipped. Diagram now marks DAC/amp/speaker as built and working.
+- Still open before SD code: which SPI hardware block the SPI library uses (probe written, board was unplugged).
+  No SD code exists; wiring alone changes nothing.

@@ -51,7 +51,7 @@ Volume: 3 W speaker vs 2.5 W amp (at 5.5 V into 4 ohm), so the speaker cannot be
 | 3V3 | 3.3 V **output** from the board's regulator | powering the DAC, the SD breakout, maybe the amp |
 | GND | ground = 0 V reference | shared by every part |
 | A4 (SDA), A5 (SCL) | the board's I2C bus ("Wire") | talking to the DAC |
-| D13 (SCK), D12 (MISO), D11 (MOSI) | the board's SPI bus | talking to the SD card (later). D13 also drives the orange LED, so it may flicker; harmless |
+| D13 (SCK), D12 (MISO), D11 (MOSI) | the board's SPI bus | talking to the SD card (being wired 12/10). D13 also drives the orange LED, so it may flicker; harmless |
 | D10 | ordinary digital pin | SD "chip select" (any free pin works; D10 is the usual choice) |
 | D2 | ordinary digital pin | a push button (optional; any free pin works) |
 | VIN | power **input**, 4.5 to 21 V (per Arduino docs) | not used (USB powers the board) |
@@ -169,10 +169,20 @@ Unplug USB and batteries while wiring. Use the breadboard's long side rows as a 
 | 10 | amp VIN | 3V3 row (option A) **or** battery + (option B; battery - to GND row) | red |
 | 11 | speaker red | amp + terminal | (speaker wire) |
 | 12 | speaker black | amp - terminal | (speaker wire) |
-| later | SD VCC, GND, SCLK, MISO, MOSI, CS | 3V3 row, GND row, D13, D12, D11, D10 | red, black, purple x4 |
+| 13 | SD VCC | 3V3 row (**never** 5 V) | red |
+| 14 | SD GND | GND row | black |
+| 15 | SD SCLK | Arduino D13 | purple |
+| 16 | SD MISO | Arduino D12 | purple |
+| 17 | SD MOSI | Arduino D11 | purple |
+| 18 | SD CS | Arduino D10 | purple |
 | later | button | D2 and GND row | any |
 
 The DAC and amp may need their header pins soldered first (press-fit pins do not make reliable contact).
+
+**microSD wires 13-18 (added 12/10):** the breakout's header pins are in this order: **CS, MOSI, MISO, SCLK, GND,
+VCC** (from Soldered's pinout). Match each wire by the printed label, not by position: the wires cross on the
+breadboard, which is fine. Solder the breakout's header first, like the amp. Leave jumpers JP1/JP2 as shipped.
+Insert a FAT32-formatted card. There is no SD code yet: wiring it changes nothing until code uses it.
 
 ---
 
@@ -199,7 +209,8 @@ The DAC and amp may need their header pins soldered first (press-fit pins do not
 ## 6. UNVERIFIED (needs a real test)
 
 - Whether the 3V3 pin can feed the amp at loud volume without crackles or resets.
-- The SD breakout working with VCC = 3.3 V.
-- Whether the loop keeps up in wired mode: the DAC write time (~90 us per sample is an estimate) and audioRender's
-  time are unmeasured (see the timing bar in architecture_diagram.svg).
+- The SD breakout working with VCC = 3.3 V, and which SPI hardware block the SPI library uses (the chip shares
+  blocks 0/1 between I2C and SPI; block 0 now drives the DAC, block 1 the gyro). Check before writing SD code.
+- ~~Whether the loop keeps up in wired mode~~ Measured 12/10: Wire-library DAC writes took ~190 us (too slow);
+  `speaker.cpp` now uses a hardware timer + direct I2C: 0 missed samples. audioRender's own time is still unmeasured.
 - Whether the DAC's full-scale output distorts the amp, and the right trim-pot setting.
