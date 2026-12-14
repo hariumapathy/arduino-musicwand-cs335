@@ -1,6 +1,8 @@
 // AUDIO SIDE. Loops a song from a SongSource and applies the gesture effects:
-//   flick up   -> louder (one step)
-//   flick down -> quieter (one step)
+//   flick up   -> underwater on / off (muffled + slow sway)   (Hari, 12/14; a toggle: the next flick up turns it off)
+//   flick down -> warble on / off (pitch wobble, like a warped tape)
+//   volume knob           -> volume (audioSetVolume)
+//   NEXT / PREVIOUS button -> next / previous song on the SD card, with a short fade (audioOnControl)
 //   shake      -> echo while shaking, then for 2 s + 2x the shaking time, then it fades out (Hari, 12/11)
 // An effect is just a change to the 64 samples of each block (see docs/audio/EFFECT_OPTIONS.md).
 #include "audio.h"
@@ -33,13 +35,28 @@ static SdSource sdSong(10);  // chip select on D10
 static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ");
 
 // ---- Effect settings (the numbers to tune by ear) ----
-static const float VOLUME_STEP = 1.5f;  // each flick multiplies / divides the volume by this
-static const float VOLUME_MIN = 0.25f;
-static const float VOLUME_MAX = 2.0f;
+static const float SWITCH_FADE_MS = 20;  // fade out before and in after changing songs, so the switch never clicks
 static const float ECHO_LEVEL = 0.6f;  // how loud each repeat is compared with the sound before it
 static const float RAMP = 0.01f;       // fraction of the gap closed per sample (~12 ms): avoids clicks
 
 static const size_t ECHO_SAMPLES = SPEAKER_RATE * 2 / 5;  // 0.4 s delay = 3200 samples = 6.4 KB
+
+// Flick toggles (Hari, 12/14; the "underwater" and "strong warble" clips from tools/effect_preview.py).
+static const float FX_ON_SECONDS = 0.4f;   // an effect glides in over this long...
+static const float FX_OFF_SECONDS = 1.0f;  // ...and out over this long, so toggling never clicks
+// Underwater: a low-pass filter (keeps only the low tones) whose cutoff glides from FILTER_TOP_HZ down to
+// UNDERWATER_HZ and sways slowly around it; a little level is added back so it sounds muffled, not quieter.
+static const float FILTER_TOP_HZ = 3800.0f;
+static const float UNDERWATER_HZ = 500.0f;
+static const float UNDERWATER_SWAY_HZ = 0.6f;    // how often the cutoff sways
+static const float UNDERWATER_SWAY = 0.25f;      // how far: +-25 %
+static const float UNDERWATER_Q = 0.9f;          // filter sharpness (higher = more "ringing" near the cutoff)
+static const float UNDERWATER_MAKEUP_DB = 2.0f;
+// Warble: the sound is read from a short memory (delay line) whose delay swings back and forth, bending the pitch.
+static const float WARBLE_HZ = 5.0f;        // wobbles per second
+static const float WARBLE_DEPTH_MS = 3.0f;  // how far the delay swings (+-); bigger = wider pitch bend (12/14: 2 -> 3, Hari)
+static const float WARBLE_BASE_MS = 10.0f;  // fixed delay the swing happens around (too short to hear as an echo)
+static const size_t WARBLE_SAMPLES = 128;   // delay line length: must exceed (BASE + DEPTH) ms = 96 samples
 
 // Shake -> echo timing (Hari, 12/11). The echo comes on when a shake starts and stays on while shaking.
 // When the shake ends, it keeps going for ECHO_AFTER_BASE_MS + ECHO_AFTER_FACTOR x the shaking time (shakes add up,
@@ -50,12 +67,44 @@ static const uint32_t ECHO_AFTER_MAX_MS = 10000;
 static const uint32_t ECHO_FADE_MS = 1000;
 
 // ---- Effect state ----
-static float volume = 1.0f, volumeTarget = 1.0f;  // volume creeps toward its target
+static float volume = 1.0f, volumeTarget = 1.0f;  // volume creeps toward its target (set by the knob)
+static int switchRequest = 0;    // +1 next song, -1 previous song, 0 none
+static float switchGain = 1.0f;  // fades to 0 while a song switch is pending, then back to 1
 static float echoGain = 0.0f, echoTarget = 0.0f;  // the echo level creeps toward its target; 0 = off
 static bool shakingNow = false;                    // between a Shake and its ShakeEnd
 static uint32_t echoAfterLeft = 0;                 // samples of echo still to come after the shaking stopped
-static int16_t past[ECHO_SAMPLES];                // the last 0.25 s of output
+static int16_t past[ECHO_SAMPLES];                // the last 0.4 s of output
 static size_t pastPos = 0;
+
+static bool underwaterOn = false, warbleOn = false;      // flipped by each flick (the state Hari asked for)
+static float underwaterAmount = 0.0f, warbleAmount = 0.0f;  // 0..1, glide toward 1 (on) or 0 (off)
+static float lpB0 = 1, lpB1 = 0, lpB2 = 0, lpA1 = 0, lpA2 = 0;  // filter coefficients (recomputed every block)
+static float lpX1 = 0, lpX2 = 0, lpY1 = 0, lpY2 = 0;            // filter memory (last two inputs and outputs)
+static float swayPhase = 0.0f, warblePhase = 0.0f;            // where the slow sway / the wobble are in their cycle
+static float warbleLine[WARBLE_SAMPLES];
+static size_t warblePos = 0;
+
+// Status lines for the Serial Monitor (never in laptop mode, where USB carries the audio).
+static void audioSay(const char *text) {
+#if SPEAKER_OUTPUT != SPEAKER_LAPTOP
+  if (Serial) Serial.println(text);
+#else
+  (void)text;
+#endif
+}
+
+// Low-pass filter coefficients for cutoff fc ("biquad", from the standard Audio EQ Cookbook formulas).
+static void setLowPass(float fc) {
+  float w0 = 2.0f * PI * fc / SPEAKER_RATE;
+  float alpha = sinf(w0) / (2.0f * UNDERWATER_Q);
+  float cw = cosf(w0);
+  float a0 = 1.0f + alpha;
+  lpB0 = (1.0f - cw) / 2.0f / a0;
+  lpB1 = (1.0f - cw) / a0;
+  lpB2 = lpB0;
+  lpA1 = -2.0f * cw / a0;
+  lpA2 = (1.0f - alpha) / a0;
+}
 
 static inline int16_t clip16(float x) {
   return (int16_t)(x > 32767.0f ? 32767.0f : (x < -32768.0f ? -32768.0f : x));
@@ -73,11 +122,13 @@ void audioBegin() {
 
 void audioOnGesture(const GestureEvent &event) {
   switch (event.type) {
-    case Gesture::FlickUp:
-      volumeTarget = min(volumeTarget * VOLUME_STEP, VOLUME_MAX);
+    case Gesture::FlickUp:  // toggle: on, then the next flick up turns it off
+      underwaterOn = !underwaterOn;
+      audioSay(underwaterOn ? "[audio] underwater ON" : "[audio] underwater OFF");
       break;
     case Gesture::FlickDown:
-      volumeTarget = max(volumeTarget / VOLUME_STEP, VOLUME_MIN);
+      warbleOn = !warbleOn;
+      audioSay(warbleOn ? "[audio] warble ON" : "[audio] warble OFF");
       break;
     case Gesture::Shake:  // echo on, and stays on while shaking
       shakingNow = true;
@@ -96,7 +147,29 @@ void audioOnGesture(const GestureEvent &event) {
   }
 }
 
+void audioSetVolume(float v) {
+  volumeTarget = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+}
+
+void audioOnControl(Control control) {
+#ifdef SONG_SD
+  if (song != &sdSong || sdSong.songCount() < 2) return;  // nothing to switch to
+  switchRequest = (control == Control::PreviousSong) ? -1 : 1;  // the switch happens once the sound has faded out
+#else
+  (void)control;
+#endif
+}
+
 void audioRender(int16_t *block) {
+#ifdef SONG_SD
+  // The sound has faded out: change the song now. Opening the file can take tens of ms (the speaker may run dry
+  // for a moment, but it is silent at this point, so nothing is heard).
+  if (switchRequest != 0 && switchGain <= 0.0f) {
+    if (switchRequest > 0) sdSong.nextSong();
+    else sdSong.previousSong();
+    switchRequest = 0;
+  }
+#endif
   song->read(block, SPEAKER_BLOCK);
 #if defined(SONG_SD) && defined(SPEAKER_DEBUG) && SPEAKER_OUTPUT != SPEAKER_LAPTOP
   static uint32_t lastReport = 0;
@@ -126,8 +199,58 @@ void audioRender(int16_t *block) {
   }
   static const float ECHO_FADE_STEP = ECHO_LEVEL / (SPEAKER_RATE * ECHO_FADE_MS / 1000.0f);
 
+  static const float SWITCH_STEP = 1.0f / (SPEAKER_RATE * SWITCH_FADE_MS / 1000.0f);
+  static const float FX_ON_STEP = 1.0f / (SPEAKER_RATE * FX_ON_SECONDS);
+  static const float FX_OFF_STEP = 1.0f / (SPEAKER_RATE * FX_OFF_SECONDS);
+
+  // Underwater: one new filter setting per block (8 ms) is smooth enough, and cheap.
+  swayPhase += 2.0f * PI * UNDERWATER_SWAY_HZ * SPEAKER_BLOCK / SPEAKER_RATE;
+  if (swayPhase > 2.0f * PI) swayPhase -= 2.0f * PI;
+  {
+    float fc = FILTER_TOP_HZ * powf(UNDERWATER_HZ / FILTER_TOP_HZ, underwaterAmount);  // glide on a log scale
+    fc *= 1.0f + UNDERWATER_SWAY * underwaterAmount * sinf(swayPhase);
+    setLowPass(fc);
+  }
+  float makeup = powf(10.0f, UNDERWATER_MAKEUP_DB * underwaterAmount / 20.0f);
+
   for (size_t i = 0; i < SPEAKER_BLOCK; i++) {
+    // Glide each flick effect toward on (1) or off (0).
+    if (underwaterOn) underwaterAmount = min(underwaterAmount + FX_ON_STEP, 1.0f);
+    else underwaterAmount = max(underwaterAmount - FX_OFF_STEP, 0.0f);
+    if (warbleOn) warbleAmount = min(warbleAmount + FX_ON_STEP, 1.0f);
+    else warbleAmount = max(warbleAmount - FX_OFF_STEP, 0.0f);
+
+    float x = block[i];
+
+    // Underwater (the filter always runs so switching it in is seamless; its output is used only when on).
+    float lp = lpB0 * x + lpB1 * lpX1 + lpB2 * lpX2 - lpA1 * lpY1 - lpA2 * lpY2;
+    lpX2 = lpX1;
+    lpX1 = x;
+    lpY2 = lpY1;
+    lpY1 = lp;
+    if (underwaterAmount > 0.0f) x = lp * makeup;
+
+    // Warble: write into the delay line, read back from a swinging position between two stored samples.
+    warbleLine[warblePos] = x;
+    warblePhase += 2.0f * PI * WARBLE_HZ / SPEAKER_RATE;
+    if (warblePhase > 2.0f * PI) warblePhase -= 2.0f * PI;
+    float delay = (WARBLE_BASE_MS + WARBLE_DEPTH_MS * warbleAmount * sinf(warblePhase)) * SPEAKER_RATE / 1000.0f;
+    float readPos = (float)warblePos - delay;
+    if (readPos < 0) readPos += WARBLE_SAMPLES;
+    size_t j = (size_t)readPos;
+    float frac = readPos - j;
+    float a = warbleLine[j];
+    float b = warbleLine[(j + 1) % WARBLE_SAMPLES];
+    x = a + (b - a) * frac;  // straight-line in-between of the two nearest samples
+    warblePos = (warblePos + 1) % WARBLE_SAMPLES;
+    block[i] = clip16(x);
+
     volume += (volumeTarget - volume) * RAMP;
+    if (switchRequest != 0) {
+      switchGain = switchGain > SWITCH_STEP ? switchGain - SWITCH_STEP : 0.0f;
+    } else if (switchGain < 1.0f) {
+      switchGain = switchGain + SWITCH_STEP < 1.0f ? switchGain + SWITCH_STEP : 1.0f;
+    }
     if (echoTarget > echoGain) {
       echoGain += (echoTarget - echoGain) * RAMP;  // switching on: quick glide (~12 ms)
     } else if (echoGain > 0.0f) {
@@ -141,6 +264,6 @@ void audioRender(int16_t *block) {
     past[pastPos] = clip16(mixed);
     pastPos = (pastPos + 1) % ECHO_SAMPLES;
 
-    block[i] = clip16(mixed * volume);
+    block[i] = clip16(mixed * volume * switchGain);
   }
 }

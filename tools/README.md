@@ -32,6 +32,13 @@ Needs `g++` (WSL, macOS or Linux):
 
 Expected last line: `files with a wrong result: 0`.
 
+## effect_preview.py (hear effects on the laptop first)
+Makes 16 s WAV clips of candidate effects (underwater, warble, both) from a song in the wand's format, using the same
+math as the firmware: the song plays normally, the effect comes in, then goes away. Output goes to `effect_previews/`
+(not in git: clips are made from the songs). Needs numpy (Anaconda has it).
+
+    python tools/effect_preview.py sd_card/SONG1.WAV --start 2
+
 ## sketches/ (small separate Arduino programs)
 
 Each folder is its own program: upload it on its own, then upload the wand program again afterwards.

@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 860" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
-  <title>Music wand wiring diagram (12/11: low-pass filter added between DAC and amp)</title>
-  <rect width="1160" height="860" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 1010" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>Music wand wiring diagram (12/14: knob on A0 works; song buttons on D2/D3 not working yet)</title>
+  <rect width="1160" height="1010" fill="#ffffff"/>
   <defs>
     <!-- ground symbol, anchor at top of stem -->
     <g id="gnd"><line x1="0" y1="0" x2="0" y2="12" stroke="#111" stroke-width="2"/><line x1="-10" y1="12" x2="10" y2="12" stroke="#111" stroke-width="2"/><line x1="-6" y1="17" x2="6" y2="17" stroke="#111" stroke-width="2"/><line x1="-2" y1="22" x2="2" y2="22" stroke="#111" stroke-width="2"/></g>
   </defs>
 
-  <text x="24" y="34" font-size="20" font-weight="700" fill="#111">Music wand: wiring (12/11: + low-pass filter 1 k&#937; / 47 nF, untested; microSD working)</text>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#111">Music wand: wiring (12/14: knob works; song buttons NOT working yet; filter 1 k&#937; / 47 nF)</text>
   <text x="24" y="54" fill="#555">Every ground symbol is one shared wire (the breadboard's GND row). Every red "3V3" tag is the board's 3.3 V pin (the breadboard's + row).</text>
 
   <!-- ===================== ARDUINO ===================== -->
@@ -32,7 +32,9 @@
     <circle cx="290" cy="490" r="4" fill="#111"/><text x="282" y="494" text-anchor="end">D12 (MISO)</text>
     <circle cx="290" cy="530" r="4" fill="#111"/><text x="282" y="534" text-anchor="end">D11 (MOSI)</text>
     <circle cx="290" cy="570" r="4" fill="#111"/><text x="282" y="574" text-anchor="end">D10 (CS)</text>
-    <circle cx="290" cy="620" r="4" fill="#111"/><text x="282" y="624" text-anchor="end">D2 (button)</text>
+    <circle cx="290" cy="400" r="4" fill="#111"/><text x="282" y="404" text-anchor="end">A0 (knob)</text>
+    <circle cx="290" cy="598" r="4" fill="#111"/><text x="282" y="602" text-anchor="end">D2 (next)</text>
+    <circle cx="290" cy="622" r="4" fill="#111"/><text x="282" y="626" text-anchor="end">D3 (previous)</text>
     <!-- power pins on bottom -->
     <circle cx="120" cy="660" r="4" fill="#111"/><text x="120" y="650" text-anchor="middle">3V3</text>
     <circle cx="220" cy="660" r="4" fill="#111"/><text x="220" y="650" text-anchor="middle">GND</text>
@@ -157,17 +159,15 @@
   <text x="702" y="608" font-size="12" fill="#333">D13 also drives the orange LED: flicker is harmless.</text>
 
   <!-- ===================== BUTTON ===================== -->
-  <line x1="290" y1="620" x2="380" y2="620" stroke="#555" stroke-width="2.5"/>
-  <circle cx="384" cy="620" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
-  <circle cx="420" cy="620" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
-  <line x1="378" y1="606" x2="426" y2="606" stroke="#111" stroke-width="2.5"/>
-  <line x1="402" y1="606" x2="402" y2="596" stroke="#111" stroke-width="2.5"/>
-  <line x1="424" y1="620" x2="440" y2="620" stroke="#555" stroke-width="2.5"/>
-  <line x1="440" y1="620" x2="440" y2="636" stroke="#555" stroke-width="2.5"/>
-  <use href="#gnd" x="440" y="636"/>
-  <text x="402" y="586" text-anchor="middle" font-size="12">push button</text>
-  <text x="330" y="680" font-size="12" fill="#555">Button (optional, later): no resistor needed,</text>
-  <text x="330" y="696" font-size="12" fill="#555">the code turns on the pin's internal pull-up.</text>
+  <!-- control pins: short stubs with labels; the parts are drawn in the CONTROLS box at the bottom -->
+  <g font-size="11" font-weight="700">
+    <line x1="290" y1="400" x2="330" y2="400" stroke="#0f8b8d" stroke-width="2.5"/>
+    <rect x="330" y="391" width="112" height="18" rx="9" fill="#0f8b8d"/><text x="386" y="404" text-anchor="middle" fill="#fff">to knob middle leg</text>
+    <line x1="290" y1="598" x2="330" y2="598" stroke="#0f8b8d" stroke-width="2.5"/>
+    <rect x="330" y="589" width="112" height="18" rx="9" fill="#0f8b8d"/><text x="386" y="602" text-anchor="middle" fill="#fff">to NEXT button</text>
+    <line x1="290" y1="622" x2="330" y2="622" stroke="#0f8b8d" stroke-width="2.5"/>
+    <rect x="330" y="613" width="112" height="18" rx="9" fill="#0f8b8d"/><text x="386" y="626" text-anchor="middle" fill="#fff">to PREVIOUS button</text>
+  </g>
 
   <!-- legend -->
   <g transform="translate(700,650)" font-size="12">
@@ -180,11 +180,66 @@
     <line x1="150" y1="56" x2="178" y2="56" stroke="#6a3fb5" stroke-width="3"/><text x="184" y="60">SPI (SD card)</text>
   </g>
 
+  <!-- ===================== CONTROLS (12/11) ===================== -->
+  <rect x="24" y="738" width="1112" height="150" rx="8" fill="#f2fbfb" stroke="#0f8b8d" stroke-width="2"/>
+  <text x="38" y="760" font-weight="700" fill="#0f8b8d">CONTROLS: volume knob (WORKS, 12/14) + next / previous song buttons</text>
+  <text x="560" y="760" font-weight="700" fill="#d62728">BUTTONS NOT WORKING YET (12/14): both always read as "held" -&gt; rewire, next priority</text>
+  <!-- potentiometer -->
+  <g font-size="12">
+    <use href="#gnd" x="70" y="826"/>
+    <line x1="70" y1="826" x2="70" y2="812" stroke="#111" stroke-width="2"/>
+    <line x1="70" y1="812" x2="100" y2="812" stroke="#111" stroke-width="2"/>
+    <polyline points="100,812 106,804 116,820 126,804 136,820 146,804 156,820 166,804 176,820 182,812" fill="none" stroke="#111" stroke-width="2.5"/>
+    <line x1="182" y1="812" x2="212" y2="812" stroke="#d62728" stroke-width="2"/>
+    <rect x="212" y="802" width="48" height="20" rx="4" fill="#d62728"/><text x="236" y="816" text-anchor="middle" fill="#fff" font-weight="700">3V3</text>
+    <line x1="141" y1="782" x2="141" y2="800" stroke="#0f8b8d" stroke-width="2.5"/>
+    <polygon points="135,794 147,794 141,803" fill="#0f8b8d"/>
+    <rect x="113" y="770" width="56" height="16" rx="8" fill="#0f8b8d"/><text x="141" y="782" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">to A0</text>
+    <text x="150" y="864" text-anchor="middle" font-weight="700">volume knob (potentiometer)</text>
+    <text x="150" y="879" text-anchor="middle" font-size="11" fill="#555">legs: left = GND, middle = A0, right = 3V3</text>
+  </g>
+  <rect x="322" y="768" width="408" height="62" rx="6" fill="none" stroke="#d62728" stroke-width="2" stroke-dasharray="6 4"/>
+  <!-- next button -->
+  <g font-size="12">
+    <rect x="330" y="802" width="60" height="18" rx="9" fill="#0f8b8d"/><text x="360" y="815" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">D2</text>
+    <line x1="390" y1="811" x2="420" y2="811" stroke="#555" stroke-width="2.5"/>
+    <circle cx="424" cy="811" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+    <circle cx="460" cy="811" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+    <line x1="418" y1="797" x2="466" y2="797" stroke="#111" stroke-width="2.5"/>
+    <line x1="442" y1="797" x2="442" y2="787" stroke="#111" stroke-width="2.5"/>
+    <line x1="464" y1="811" x2="490" y2="811" stroke="#555" stroke-width="2.5"/>
+    <use href="#gnd" x="490" y="811"/>
+    <text x="442" y="780" text-anchor="middle" font-weight="700">NEXT song</text>
+  </g>
+  <!-- previous button -->
+  <g font-size="12">
+    <rect x="550" y="802" width="60" height="18" rx="9" fill="#0f8b8d"/><text x="580" y="815" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">D3</text>
+    <line x1="610" y1="811" x2="640" y2="811" stroke="#555" stroke-width="2.5"/>
+    <circle cx="644" cy="811" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+    <circle cx="680" cy="811" r="4" fill="#fff" stroke="#111" stroke-width="2"/>
+    <line x1="638" y1="797" x2="686" y2="797" stroke="#111" stroke-width="2.5"/>
+    <line x1="662" y1="797" x2="662" y2="787" stroke="#111" stroke-width="2.5"/>
+    <line x1="684" y1="811" x2="710" y2="811" stroke="#555" stroke-width="2.5"/>
+    <use href="#gnd" x="710" y="811"/>
+    <text x="662" y="780" text-anchor="middle" font-weight="700">PREVIOUS song</text>
+  </g>
+  <text x="330" y="850" font-size="11" fill="#555">Buttons: no resistor needed (the code turns on the pin's internal pull-up).</text>
+  <text x="330" y="865" font-size="11" fill="#555">Put each ACROSS the breadboard's middle gap and use two DIAGONALLY</text>
+  <text x="330" y="880" font-size="11" fill="#555">opposite legs (the 4 legs are joined in pairs inside).</text>
+  <g font-size="11" fill="#333">
+    <text x="770" y="784">Knob fully left = silent,</text>
+    <text x="770" y="800">fully right = normal level (x1.0).</text>
+    <text x="770" y="816">Louder when turned LEFT? Swap the two outer legs.</text>
+    <text x="770" y="832">The amp's own screw knob sets the maximum loudness.</text>
+    <text x="770" y="848">Songs wrap around: last -&gt; first, first -&gt; last.</text>
+    <text x="770" y="864">Any pot from 1 k&#937; to 100 k&#937; works (e.g. "B10K", "103").</text>
+  </g>
+
   <!-- ===================== FILTER EXPLANATION ===================== -->
-  <rect x="24" y="738" width="1112" height="108" rx="8" fill="#fff" stroke="#b00060" stroke-width="1.5" stroke-dasharray="5 3"/>
-  <text x="38" y="760" font-weight="700" fill="#b00060">Low-pass filter (new 12/11, untested): removes the "static" from the DAC's staircase steps</text>
-  <text x="38" y="780" font-size="12" fill="#333">1. Unplug USB. 2. Remove the green wire DAC VOUT -&gt; amp A+. 3. Put the 1 k&#937; resistor (brown-black-red) in its place: one leg in the DAC VOUT row,</text>
-  <text x="38" y="796" font-size="12" fill="#333">the other in the amp A+ row (add a short jumper if the legs do not reach). 4. Put the 47 nF capacitor ("473", either way round) from the amp A+ row</text>
-  <text x="38" y="812" font-size="12" fill="#333">to the GND (-) rail. 5. Everything else stays the same.   Cutoff = 1 / (2 &#960; x 1000 &#937; x 47 nF) = about 3.4 kHz: music below passes,</text>
-  <text x="38" y="828" font-size="12" fill="#333">the fizz above is reduced (about -8 dB at 7.5 kHz). Same cutoff with 2.2 k&#937; + 22 nF. Previous wiring without the filter: wiring_diagram_before_filter.svg</text>
+  <rect x="24" y="888" width="1112" height="108" rx="8" fill="#fff" stroke="#b00060" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="38" y="910" font-weight="700" fill="#b00060">Low-pass filter (new 12/11, untested): removes the "static" from the DAC's staircase steps</text>
+  <text x="38" y="930" font-size="12" fill="#333">1. Unplug USB. 2. Remove the green wire DAC VOUT -&gt; amp A+. 3. Put the 1 k&#937; resistor (brown-black-red) in its place: one leg in the DAC VOUT row,</text>
+  <text x="38" y="946" font-size="12" fill="#333">the other in the amp A+ row (add a short jumper if the legs do not reach). 4. Put the 47 nF capacitor ("473", either way round) from the amp A+ row</text>
+  <text x="38" y="962" font-size="12" fill="#333">to the GND (-) rail. 5. Everything else stays the same.   Cutoff = 1 / (2 &#960; x 1000 &#937; x 47 nF) = about 3.4 kHz: music below passes,</text>
+  <text x="38" y="978" font-size="12" fill="#333">the fizz above is reduced (about -8 dB at 7.5 kHz). Same cutoff with 2.2 k&#937; + 22 nF. Previous wiring without the filter: wiring_diagram_before_filter.svg</text>
 </svg>

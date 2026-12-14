@@ -1,8 +1,38 @@
 # arduino-musicwand-cs335
 
 CS335 music wand on an Arduino Nano 33 BLE Sense Rev2. The board detects
-gestures and generates the audio itself. Until the speaker is wired up, a laptop
-plays that audio over USB.
+gestures and generates the audio itself: songs from a microSD card, played
+through a DAC, an amplifier and a small speaker (a laptop can also play the
+audio over USB, see "Upload and listen").
+
+## Status (12/14) - read this first
+
+**Works on the board:**
+
+| Control | What it does |
+|---|---|
+| Flick up | Underwater on / off (muffled, slow sway); the next flick up turns it off |
+| Flick down | Warble on / off (comical pitch wobble); the next flick down turns it off |
+| Shake | Echo while shaking, then for 2 s + 2x the shake length, then it fades out |
+| Volume knob (A0) | Volume, from silent (left) to the song's normal level (right) |
+
+Effects stack: underwater, warble and echo can all be on at once. Songs: `sd_card/SONG1..4.WAV` (copy them to the
+card). All effect numbers are named constants at the top of `src/audio/audio.cpp`.
+
+**Not working yet - next priority:** the NEXT / PREVIOUS song buttons (D2 / D3). Both always read as "held", so
+it is a wiring problem (the code ignores a button held at power-on, so the wand still starts on SONG1). How to wire
+them: the CONTROLS box in [`docs/hardware/diagrams/wiring_diagram.svg`](docs/hardware/diagrams/wiring_diagram.svg)
+and [`docs/hardware/HARDWARE_GUIDE.md`](docs/hardware/HARDWARE_GUIDE.md). Check with the `[controls]` line of the
+debug build: it must say `up` until a button is pressed.
+
+**Then:** tidy the physical device for the demo (Thu 12/17). Not yet heard: the low-pass filter (1 kOhm + 47 nF).
+
+**Demo build** (wired speaker, songs from the card; gesture names print while a Serial Monitor is open):
+
+    arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> --build-property "compiler.cpp.extra_flags=-DSPEAKER_OUTPUT=2 -DSONG_SD" .
+
+Add `-DSPEAKER_DEBUG` for the health lines every 5 s (speaker underruns, SD card, button states). No knob wired?
+Add `-DNO_KNOB`. Decisions and test results: [`docs/gesture/PROJECT_LOG.md`](docs/gesture/PROJECT_LOG.md).
 
 ## One-time setup
 
@@ -39,16 +69,17 @@ Play the audio with `tools/listen.sh` (macOS) or `py tools/listen.py` (Windows).
 
 ## Who works where
 
-| Side    | Edit these                           | Test alone with     |
-|---------|--------------------------------------|---------------------|
-| Gesture | `gesture.cpp`                        | printed detections  |
-| Audio   | `audio.cpp`, `*_source.*`, song data | simulated gestures  |
+| Side     | Edit these                                         | Test alone with     |
+|----------|----------------------------------------------------|---------------------|
+| Gesture  | `src/gesture/gesture.cpp`                          | printed detections, `tools/host_test` |
+| Audio    | `src/audio/audio.cpp`, `*_source.*`, song data     | simulated gestures (`-DFAKE_GESTURES`), `tools/effect_preview.py` |
+| Controls | `src/controls/controls.cpp`                        | printed `knob N%` / `[controls]` lines |
 
 Gesture side docs, decisions, tools and recordings: [`docs/gesture/README.md`](docs/gesture/README.md).
-Hardware guide (parts, pins, power, wiring + code diagrams): [`docs/hardware/HARDWARE_GUIDE.md`](docs/hardware/HARDWARE_GUIDE.md). Audio effect options (not decided): [`docs/audio/EFFECT_OPTIONS.md`](docs/audio/EFFECT_OPTIONS.md).
+Hardware guide (parts, pins, power, wiring + code diagrams): [`docs/hardware/HARDWARE_GUIDE.md`](docs/hardware/HARDWARE_GUIDE.md). Audio effect options (what was chosen and why): [`docs/audio/EFFECT_OPTIONS.md`](docs/audio/EFFECT_OPTIONS.md).
 
 `gesture.h` is the contract between the two. It, `audio.h` and the `.ino` are
-shared: agree before changing them.
+shared: both sides depend on them, so tell the other person when you change them.
 
 ## What every file is
 
@@ -69,6 +100,7 @@ NOT part of the wand program.
 | `src/audio/pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
 | `src/audio/midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
 | `src/audio/sd_source.*` | audio | Plays SONG1..SONG9.WAV from the microSD card (`-DSONG_SD`) |
+| `src/controls/controls.h`, `controls.cpp` | controls | Volume knob (A0) and NEXT / PREVIOUS song buttons (D2 / D3), read every loop |
 | `src/speaker/speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
 
 **On the laptop**
@@ -76,8 +108,8 @@ NOT part of the wand program.
 | Path | What it is |
 |---|---|
 | `tools/listen.py` (Windows), `tools/listen.sh` (macOS) | Use the laptop as the wand's speaker |
-| `tools/` | Recording, plotting and testing tools + small test sketches ([`tools/README.md`](tools/README.md)) |
-| `sd_card/` | Test WAV files to copy onto the microSD card |
+| `tools/` | Recording, plotting and testing tools, `effect_preview.py` (hear effects on the laptop), `check_wav.py`, small test sketches ([`tools/README.md`](tools/README.md)) |
+| `sd_card/` | The songs (SONG1..4.WAV) to copy onto the microSD card |
 | `data/` | Recorded motion data used to tune and test the detector ([`data/README.md`](data/README.md)) |
 | `docs/gesture/` | Gesture side: how the detector works, decisions, project log ([start here](docs/gesture/README.md)) |
 | `docs/hardware/` | Parts, pins, wiring and code diagrams |
@@ -99,6 +131,7 @@ file needs editing, and flags can be combined inside the quotes.
 | `-DSPEAKER_DEBUG`     | With `=2`: every 5 s, print missed samples (`underruns`, should stay 0) |
 | `-DSONG_SD`           | Play SONG1..SONG9.WAV from the microSD card (built-in song if none); see `docs/audio/SD_SONG_FORMAT.md` |
 | `-DDAC_USE_LIBRARY`   | With `=2`: old, simpler DAC code via the Adafruit library (too slow: scratchy) |
+| `-DNO_KNOB`           | No volume knob wired: volume stays at the normal level (otherwise the loose A0 pin makes it jump) |
 
 To read the printed gestures:
 

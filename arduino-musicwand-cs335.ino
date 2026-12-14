@@ -1,5 +1,6 @@
 // Connects the gesture side to the audio side. Keep logic out of this file.
 #include "src/audio/audio.h"
+#include "src/controls/controls.h"
 #include "src/gesture/gesture.h"
 #include "src/speaker/speaker.h"
 
@@ -15,6 +16,7 @@ void setup() {
 #endif
   speakerBegin();
   audioBegin();
+  controlsBegin();
   sensorOk = gestureBegin();
 }
 
@@ -39,6 +41,34 @@ void loop() {
     }
 #endif
   }
+
+  ControlsState controls = controlsRead();
+  audioSetVolume(controls.volume);
+  if (controls.button != Control::None) audioOnControl(controls.button);
+#if CAN_PRINT
+  if (Serial) {
+    if (controls.button != Control::None) {
+      Serial.println(controls.button == Control::NextSong ? "button: next song" : "button: previous song");
+    }
+#ifdef SPEAKER_DEBUG
+    static uint32_t lastButtonReport = 0;  // wiring check: a button that is always "held" is wired across its switch
+    if (millis() - lastButtonReport > 5000) {
+      lastButtonReport = millis();
+      Serial.print("[controls] next button ");
+      Serial.print(controlsNextHeld() ? "HELD" : "up");
+      Serial.print(", previous button ");
+      Serial.println(controlsPreviousHeld() ? "HELD" : "up");
+    }
+#endif
+    static int lastKnob = -100;  // print the knob only when it moved at least 5 %
+    if (abs(controls.knobPercent - lastKnob) >= 5) {
+      lastKnob = controls.knobPercent;
+      Serial.print("knob ");
+      Serial.print(controls.knobPercent);
+      Serial.println("%");
+    }
+  }
+#endif
 
 #if CAN_PRINT
   static uint32_t lastWarning = 0;

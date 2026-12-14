@@ -53,7 +53,8 @@ Volume: 3 W speaker vs 2.5 W amp (at 5.5 V into 4 ohm), so the speaker cannot be
 | A4 (SDA), A5 (SCL) | the board's I2C bus ("Wire") | talking to the DAC |
 | D13 (SCK), D12 (MISO), D11 (MOSI) | the board's SPI bus | talking to the SD card (being wired 12/10). D13 also drives the orange LED, so it may flicker; harmless |
 | D10 | ordinary digital pin | SD "chip select" (any free pin works; D10 is the usual choice) |
-| D2 | ordinary digital pin | a push button (optional; any free pin works) |
+| A0 | analog input (measures 0 to 3.3 V) | the volume knob's middle leg (12/11) |
+| D2, D3 | ordinary digital pins | NEXT and PREVIOUS song buttons (12/11) |
 | VIN | power **input**, 4.5 to 21 V (per Arduino docs) | not used (USB powers the board) |
 | "5V" | **switched off by default** (needs a solder jumper on the back) | not used |
 
@@ -145,7 +146,11 @@ would get 5 V directly and could be damaged.
 ### Buttons, resistors, other small parts
 - **Push button:** one leg to a digital pin (e.g. D2), the other to GND. In code: `pinMode(2, INPUT_PULLUP)`. The
   pin then reads HIGH normally and LOW while pressed. No resistor needed (the board has a built-in pull-up).
-  Ideas: hold-to-gesture, or switch songs/effects. Not decided.
+  Used 12/11: D2 = next song, D3 = previous song (wraps around).
+- **Volume knob (potentiometer, 3 legs):** outer legs to GND and 3V3, middle leg (the "wiper") to A0. Turning it
+  slides the middle contact along a resistive strip, so A0 sees 0 to 3.3 V; `analogRead(A0)` gives 0..1023. Fully
+  left = silent, fully right = the song's normal level. Louder when turned left? Swap the outer legs. Any value from
+  1 kOhm to 100 kOhm works. Without a knob wired, build with `-DNO_KNOB` (otherwise A0 floats and the volume jumps).
 - **Resistors:** only needed for the optional divider above.
 - **Battery pack:** see section 1.
 
@@ -176,7 +181,11 @@ Unplug USB and batteries while wiring. Use the breadboard's long side rows as a 
 | 16 | SD MISO | Arduino D12 | purple |
 | 17 | SD MOSI | Arduino D11 | purple |
 | 18 | SD CS | Arduino D10 | purple |
-| later | button | D2 and GND row | any |
+| 19 | knob left leg | GND row | black |
+| 20 | knob middle leg | Arduino A0 | any |
+| 21 | knob right leg | 3V3 row | red |
+| 22 | NEXT button (diagonal legs, across the middle gap) | D2 and GND row | any (**NOT working yet 12/14**: reads as always held) |
+| 23 | PREVIOUS button (same) | D3 and GND row | any (**NOT working yet 12/14**: same) |
 
 The DAC and amp may need their header pins soldered first (press-fit pins do not make reliable contact).
 
@@ -208,7 +217,7 @@ Insert a FAT32-formatted card. There is no SD code yet: wiring it changes nothin
 
 - Amp power: A (3V3) or B (battery)? Decide after step 5 above.
 - Use the microSD card at all, or keep the song in flash? (SD = no code yet + extra loop time.)
-- What the button does (if anything).
+- Buttons (decided 12/11): D2 next song, D3 previous song; knob on A0 = volume.
 - Demo power: USB power bank into the Arduino's USB port (simplest).
 
 ## 6. UNVERIFIED (needs a real test)

@@ -3,8 +3,8 @@
 // Used only when built with -DSONG_SD; if no valid song is found, audio.cpp plays the built-in song instead.
 //
 // Decisions (Hari, 12/10): Arduino "SD" library; all valid SONG1..SONG9 are used (missing or wrong ones are
-// skipped, with the reason printed); the current song loops; nextSong()/previousSong() exist but are not
-// connected to any gesture yet.
+// skipped, with the reason printed); the current song loops; nextSong()/previousSong() are called by the
+// NEXT / PREVIOUS buttons (src/controls, 12/11).
 //
 // Wiring: SCLK D13, MISO D12, MOSI D11, CS (chosen in the constructor, D10), VCC 3V3, GND.
 #pragma once

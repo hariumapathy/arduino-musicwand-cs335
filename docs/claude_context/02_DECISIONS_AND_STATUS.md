@@ -16,7 +16,10 @@
   Old library code: `-DDAC_USE_LIBRARY` or the frozen `backup-dac-library` branch.
 - Songs from the microSD card with `-DSONG_SD` (12/10): SONG1..9.WAV, 8000 Hz mono 16-bit; built-in song if none;
   loops the song. Format guide: `docs/audio/SD_SONG_FORMAT.md`.
-- Effects (12/11): flick up/down = volume x1.5 / /1.5 (0.25 to 2.0) (Dylan); shake = echo while shaking, then
+- Controls (Hari, 12/11): volume knob (potentiometer on A0: left silent, right x1.0, squared curve); NEXT / PREVIOUS
+  song buttons on D2 / D3 (wrap around; 20 ms fade around a switch). Polled every loop, no interrupts.
+- Effects: flick up = underwater on/off (low-pass to 500 Hz with a slow sway), flick down = warble on/off (5 Hz, +-3 ms pitch
+  wobble); toggles, glide in 0.4 s / out 1 s (Hari, 12/14; chosen by ear from tools/effect_preview.py clips). Shake = echo while shaking, then
   2 s + 2x the shake length (shakes add up, max 10 s), 1 s fade; 0.4 s repeats at 60 % (Hari). Heard on the board.
 
 ## Detector (first draft, numbers NOT formally approved) - in `gesture.cpp`, `cfg` block
@@ -31,10 +34,11 @@ NOT yet validated: hard "other" motion (walking, arm swings, waving, twisting, t
 - Sound path works on the board (amp re-soldered 12/9). Quality: budget-radio sound; static from the DAC's staircase
   steps. Low-pass filter (1 kohm + 47 nF) being added 12/11, not yet heard. Voices suffer most at 8 kHz.
 - SD card works on the board (test songs and Hari's own song; 0 underruns after the one-read-per-pass fix).
-- Effects: heard on the board 12/11. Volume steps "not that impressive" (may change); shake echo works as designed.
+- Effects: shake echo (12/11) and flick underwater / warble (12/14) work on the board. Knob works; song buttons
+  read as always held (wiring, to be re-seated).
 
 ## Next steps
-1. Decide whether to keep the volume steps; tune the effect numbers at the top of `src/audio/audio.cpp` by ear.
+1. Re-seat the song buttons (they read as always held); knob works. Flick effects work on the board (12/14).
 2. Listen with the low-pass filter; if voices still suffer, consider a higher sample rate (11-12 kHz, not decided).
 3. Record harder "other" motion and other people; adjust `cfg`; re-run the replay test.
-4. Decide whether to use `nextSong`/`previousSong` (not connected to any gesture).
+4. Tune the effect numbers at the top of `src/audio/audio.cpp` by ear if needed.

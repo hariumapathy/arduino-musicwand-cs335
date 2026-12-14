@@ -1,8 +1,10 @@
 # Audio effect options (for Hari + Dylan to choose from), 12/8, updated 12/10
 
 **Status 12/11: volume (#1, x1.5 per flick = about 3.5 dB, range 0.25 to 2.0) and echo (#9) are implemented in
-`src/audio/audio.cpp` and heard on the board. Flick up = louder, flick down = quieter (Hari: "not that impressive",
-kept for now). Shake = echo while shaking, then for 2 s + 2x the shaking time (shakes add up, max 10 s), then a 1 s
+`src/audio/audio.cpp` and heard on the board. Flick volume steps were replaced on 12/11 by a volume knob (Hari: "not
+that impressive" on gestures). Since 12/14: flick up = underwater on/off (low-pass filter gliding to 500 Hz with a
+slow sway), flick down = warble on/off (vibrato, 5 Hz, +-3 ms; was +-2 ms); both chosen by ear from preview clips made with
+`tools/effect_preview.py`; heard on the board. Shake = echo while shaking, then for 2 s + 2x the shaking time (shakes add up, max 10 s), then a 1 s
 fade; repeats 0.4 s apart at 60 % (Hari, 12/11; replaced the on/off toggle).
 Nothing else here is implemented; the placeholder tones are gone. Echo was used instead of the reverb in the leading
 proposal below because it is far smaller (a 6.4 KB buffer, a few lines); swapping in reverb (#10) later is a change

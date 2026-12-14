@@ -319,3 +319,44 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   up to 27 ms vs the 32 ms DAC line. If ticks are audible: lengthen the DAC line (adds gesture latency; not decided).
 - All 8 build combinations compiled with ShakeEnd; the two later tweaks (first-swing timing, 2 s) only in the wired
   build. The final 2 s version was uploaded but not yet listened to.
+
+## 12/11: volume knob + song buttons (Hari)
+- Hari: volume on flicks is "not that impressive" / not a good use of gestures. Decided: a volume knob (the kit's
+  potentiometer) and two buttons, next / previous song, wrapping around.
+- Approved choices: knob on A0 (left leg GND, right leg 3V3), fully left = silent, fully right = x1.0 (the old x2.0
+  max clipped loud songs); volume = position squared (sounds even); NEXT on D2, PREVIOUS on D3 (to GND, internal
+  pull-up, no resistor); flicks do nothing for now.
+- Code: new `src/controls/controls.*`, polled every loop (no interrupts: presses last 50-200 ms vs an 8 ms loop;
+  30 ms debounce; knob read every 20 ms and smoothed). `audioSetVolume` / `audioOnControl` in `audio.*`. A song switch
+  fades out over 20 ms, opens the next file, fades back in (opening can briefly starve the DAC, but it is silent then;
+  expect a few underruns per switch). The `.ino` prints "knob N%" (every 5 %) and "button: next song".
+  Added `-DNO_KNOB` (my addition): without a knob wired, A0 floats and the volume would jump around.
+- Wiring diagram: CONTROLS box added; the previous version kept as `wiring_diagram_before_controls.svg`.
+  HARDWARE_GUIDE pin table and checklist rows 19-23 updated.
+- Compiles. NOT yet wired or run on the board.
+
+## 12/14: new flick effects: underwater + warble (Hari)
+- Flicks were free after volume moved to the knob. Proposed candidates (underwater, warble, tape stop, rewind,
+  lo-fi, tremolo); Hari picked underwater + warble. Made `tools/effect_preview.py`: renders 16 s clips of each
+  candidate on Hari's songs at the wand's quality, so the choice was made by ear on the laptop first. Checked: no
+  clipping (first underwater version clipped: make-up gain lowered 6 -> 2 dB, Q 1.2 -> 0.9); underwater keeps the
+  loudness but removes almost all sound above 1 kHz (10-18 % -> under 0.5 % of the energy); warble only bends pitch.
+- Hari's choice: "underwater" (cutoff glides 3800 -> 500 Hz, +-25 % sway at 0.6 Hz, +2 dB) and "strong warble"
+  (5 Hz, +-2 ms around a 10 ms delay). Toggles (Hari): flick up = underwater on, next flick up = off; flick down =
+  warble on / off. Each glides in over 0.4 s and out over 1 s. Both can be on together; the shake echo still works.
+- Code: `src/audio/audio.cpp` (filter coefficients once per 8 ms block, delay line of 128 samples). Prints
+  "[audio] underwater ON" etc. Settings are named constants at the top.
+- Board test (2 min): 6 flick ups and 4 flick downs, each toggled the right effect; 3 shakes worked alongside.
+  Speaker: 12 underrun samples (~1.5 ms) once, otherwise 0 (the 891 at startup were the song switch caused by the
+  song buttons reading as held). How it sounds on the speaker: Hari to report.
+- Hari's own songs SONG1-4 now tracked in `sd_card/` (Hari: repo is private); they replace the old test files.
+- Hari: warble "a little stronger": depth +-2 -> +-3 ms (pitch bend about +-1 -> +-1.6 semitones), still 5 Hz.
+  Retest 2 min: 7 flick downs / ups toggled correctly; warble + underwater + echo all on at once (50-57 s) with
+  0 new underruns.
+- Hari: the warble is "very comical, which is kind of what I want", strong enough even on the tinny speaker. Effects
+  layering (underwater + warble + echo at once) was not planned but Hari likes it: kept.
+- Song buttons: still NOT working (both read "held" even after rotating them; to be re-wired, next priority). Code
+  fix: a button already held at power-on no longer counts as a press, so the wand starts on SONG1 instead of jumping
+  (it opened on SONG4). Compiled; not yet checked on the board (board was unplugged).
+- README now starts with a 12/14 status section (what works, what does not, the demo build command). Wiring diagram
+  marks the buttons as not working.
