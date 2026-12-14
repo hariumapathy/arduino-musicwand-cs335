@@ -67,9 +67,7 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# Personal songs for the SD card (may or may not be copyrighted)
-# Only the two test files made from the built-in song are tracked.
-sd_card/*.WAV
-sd_card/*.wav
-!sd_card/SONG1.WAV
-!sd_card/SONG2.WAV
+# Songs for the SD card (sd_card/SONG1..9.WAV) ARE tracked since 12/14 (Hari: the repo is private).
+
+# Effect preview clips made from personal songs (tools/effect_preview.py): local only
+effect_previews/
