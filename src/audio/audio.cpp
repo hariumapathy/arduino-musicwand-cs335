@@ -1,5 +1,5 @@
 // AUDIO SIDE. Loops a song from a SongSource and applies the gesture effects:
-//   flick up   -> underwater on / off (muffled + slow sway)   (Hari, 12/14; a toggle: the next flick up turns it off)
+//   flick up   -> underwater on / off (muffled + slow sway + bubbles)   (Hari, 12/14; a toggle: the next flick up turns it off)
 //   flick down -> warble on / off (pitch wobble, like a warped tape)
 //   volume knob           -> volume (audioSetVolume)
 //   NEXT / PREVIOUS button -> next / previous song on the SD card, with a short fade (audioOnControl)
@@ -7,6 +7,7 @@
 // An effect is just a change to the 64 samples of each block (see docs/audio/EFFECT_OPTIONS.md).
 #include "audio.h"
 
+#include "bubbles.h"
 #include "midi_source.h"
 #include "pcm_source.h"
 
@@ -25,7 +26,7 @@ const
 static PcmSource flashSong(song_raw, sizeof(song_raw));
 static SongSource *song = &flashSong;
 
-#ifdef SONG_SD  // build flag: play SONG1..SONG9.WAV from the microSD card; the recording above is the fallback
+#ifdef SONG_SD  // build flag: play SONG1..SONG20.WAV from the microSD card; the recording above is the fallback
 #include "sd_source.h"
 static SdSource sdSong(10);  // chip select on D10
 #endif
@@ -48,13 +49,13 @@ static const size_t ECHO_SAMPLES = SPEAKER_RATE * 2 / 5;  // 0.4 s delay = 3200 
 static const float FX_ON_SECONDS = 0.4f;   // an effect glides in over this long...
 static const float FX_OFF_SECONDS = 1.0f;  // ...and out over this long, so toggling never clicks
 // Underwater: a low-pass filter (keeps only the low tones) whose cutoff glides from FILTER_TOP_HZ down to
-// UNDERWATER_HZ and sways slowly around it; a little level is added back so it sounds muffled, not quieter.
+// UNDERWATER_HZ and sways slowly around it; bubbles play on top (12/16).
 static const float FILTER_TOP_HZ = 3800.0f;
 static const float UNDERWATER_HZ = 500.0f;
 static const float UNDERWATER_SWAY_HZ = 0.6f;    // how often the cutoff sways
 static const float UNDERWATER_SWAY = 0.25f;      // how far: +-25 %
 static const float UNDERWATER_Q = 0.9f;          // filter sharpness (higher = more "ringing" near the cutoff)
-static const float UNDERWATER_MAKEUP_DB = 2.0f;
+static const float UNDERWATER_MAKEUP_DB = -2.0f;  // 2 until 12/16; lower now, to leave room for the bubbles (bubbles.h)
 // Warble: the sound is read from a short memory (delay line) whose delay swings back and forth, bending the pitch.
 static const float WARBLE_HZ = 5.0f;        // wobbles per second
 static const float WARBLE_DEPTH_MS = 3.0f;  // how far the delay swings (+-); bigger = wider pitch bend (12/14: 2 -> 3, Hari)
@@ -84,6 +85,7 @@ static bool underwaterOn = false, warbleOn = false;      // flipped by each flic
 static float underwaterAmount = 0.0f, warbleAmount = 0.0f;  // 0..1, glide toward 1 (on) or 0 (off)
 static float lpB0 = 1, lpB1 = 0, lpB2 = 0, lpA1 = 0, lpA2 = 0;  // filter coefficients (recomputed every block)
 static float lpX1 = 0, lpX2 = 0, lpY1 = 0, lpY2 = 0;            // filter memory (last two inputs and outputs)
+static Bubbles bubbles(SPEAKER_RATE);
 static float swayPhase = 0.0f, warblePhase = 0.0f;            // where the slow sway / the wobble are in their cycle
 static float warbleLine[WARBLE_SAMPLES];
 static size_t warblePos = 0;
@@ -128,6 +130,7 @@ void audioOnGesture(const GestureEvent &event) {
   switch (event.type) {
     case Gesture::FlickUp:  // toggle: on, then the next flick up turns it off
       underwaterOn = !underwaterOn;
+      if (underwaterOn) bubbles.start();  // a burst of bubbles right away
       audioSay(underwaterOn ? "[audio] underwater ON" : "[audio] underwater OFF");
       break;
     case Gesture::FlickDown:
@@ -233,7 +236,7 @@ void audioRender(int16_t *block) {
     lpX1 = x;
     lpY2 = lpY1;
     lpY1 = lp;
-    if (underwaterAmount > 0.0f) x = lp * makeup;
+    if (underwaterAmount > 0.0f) x = lp * makeup + underwaterAmount * bubbles.next();
 
     // Warble: write into the delay line, read back from a swinging position between two stored samples.
     warbleLine[warblePos] = x;

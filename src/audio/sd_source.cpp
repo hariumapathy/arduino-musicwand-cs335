@@ -3,6 +3,7 @@
 
 #include "sd_source.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "../speaker/speaker.h"
@@ -79,8 +80,8 @@ bool SdSource::begin() {
     return false;
   }
   for (int n = 1; n <= MAX_SONGS; n++) {
-    char name[11] = "SONGx.WAV";
-    name[4] = '0' + n;
+    char name[16];
+    snprintf(name, sizeof(name), "SONG%d.WAV", n);
     File f = SD.open(name);
     if (!f) continue;  // gaps are fine
     WavInfo info;
@@ -92,12 +93,12 @@ bool SdSource::begin() {
       SD_PRINT("[sd] "); SD_PRINT(name); SD_PRINT(": ");
       SD_PRINT(info.dataBytes / 2 / SongSource::RATE); SD_PRINT(" s\n");
     } else {
-      skippedMask_ |= 1 << n;
+      skippedMask_ |= 1UL << n;
     }
     f.close();
   }
   if (count_ == 0) {
-    SD_PRINT("[sd] no valid SONG1.WAV ... SONG9.WAV on the card. Playing the built-in song.\n");
+    SD_PRINT("[sd] no valid SONG1.WAV ... SONG20.WAV on the card. Playing the built-in song.\n");
     return false;
   }
   return openSong(0);
@@ -105,8 +106,8 @@ bool SdSource::begin() {
 
 bool SdSource::openSong(int index) {
   if (file_) file_.close();
-  char name[11] = "SONGx.WAV";
-  name[4] = '0' + numbers_[index];
+  char name[16];
+  snprintf(name, sizeof(name), "SONG%d.WAV", (int)numbers_[index]);
   file_ = SD.open(name);
   if (!file_) return false;
   current_ = index;
@@ -186,7 +187,7 @@ void SdSource::printSummary(Print &out) const {
   if (skippedMask_) {
     out.print("; skipped:");
     for (int n = 1; n <= MAX_SONGS; n++) {
-      if (skippedMask_ & (1 << n)) {
+      if (skippedMask_ & (1UL << n)) {
         const SkipInfo &k = skips_[n];
         out.print(" SONG");
         out.print(n);

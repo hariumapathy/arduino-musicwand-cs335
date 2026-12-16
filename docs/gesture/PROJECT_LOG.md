@@ -376,3 +376,21 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   unchanged. Simulated with the echo on for all of SONG1-4: 0 clipped samples, ~1 dB quieter than the song (the old echo
   was ~2 dB louder). Uploaded; how it sounds on the speaker: Hari to report.
 - Hari on the new echo: "whatever, but idk how to improve it"; kept for now. The cause of the scratchiness is still not confirmed.
+
+## 12/16: song list script; up to 20 songs
+- `sd_card/get_songs.sh` (Hari): reads links from `song_links.txt`, downloads mp3s with yt-dlp, converts them to
+  `wavs/SONG1.WAV`, ... Tested in WSL with a short video and a dead link; `check_wav.py` accepts the output.
+- The wand now looks for SONG1..SONG20 (was 9; Hari). `MAX_SONGS` in `src/audio/sd_source.h`, can go up to 31.
+  Compiles; on the board it finds SONG1-4 as before; two-digit song numbers NOT yet tested (no such files on the card).
+- `docs/BUILD_AND_UPLOAD.md` (Hari): how to compile and upload, all flags, problems. Its upload command and all five flag
+  combinations were run on Hari's PC; the macOS commands were not tried.
+
+## 12/16: bubbles in the underwater effect (Hari: more than "a damper")
+- `src/audio/bubbles.h`: short tones that slide up in pitch, in random groups of 2-5; a burst of 9 when the effect turns on.
+  The muffled song is 4 dB quieter than before (make-up +2 -> -2 dB) to leave room. Settings are at the top of the file.
+- First version was 10-14 dB below the song, too faint: made louder, longer and higher. Now 16-22 dB above the muffled song
+  at 800-2500 Hz. First 2 min of SONG1-4 simulated: 0 clipped samples (the old underwater clipped a little on SONG2, SONG4).
+- Board, 45 s of pretend gestures with underwater + warble + echo together: 0 underruns. The sound is NOT yet judged by Hari.
+- Hari: bubbles "less aggressive and less often". Loudest bubble 17000 -> 10000 (-4.6 dB), smaller pitch slide (1.7 -> 1.45),
+  softer start (3 -> 8 ms); groups of 1-3 (was 2-5) every 1.5-3.5 s (was 0.35-1.1 s); burst of 5 (was 9) when turned on.
+  Bubbles are now heard about 8 % of the time (was 35 %). Hari: "its good".

@@ -14,11 +14,11 @@
   firmware is in `src/gesture`, `src/audio`, `src/speaker` (Dylan's layout).
 - DAC driven through the chip's I2C hardware directly, paced by a timer at 8 kHz (12/10; fixed the scratchy sound).
   Old library code: `-DDAC_USE_LIBRARY` or the frozen `backup-dac-library` branch.
-- Songs from the microSD card with `-DSONG_SD` (12/10): SONG1..9.WAV, 8000 Hz mono 16-bit; built-in song if none;
+- Songs from the microSD card with `-DSONG_SD` (12/10): SONG1..20.WAV, 8000 Hz mono 16-bit; built-in song if none;
   loops the song. Format guide: `docs/audio/SD_SONG_FORMAT.md`.
 - Controls (Hari, 12/11): volume knob (potentiometer on A0: left silent, right x1.0, squared curve); NEXT / PREVIOUS
   song buttons on D2 / D3 (wrap around; 20 ms fade around a switch). Polled every loop, no interrupts.
-- Effects: flick up = underwater on/off (low-pass to 500 Hz with a slow sway), flick down = warble on/off (5 Hz, +-3 ms pitch
+- Effects: flick up = underwater on/off (low-pass to 500 Hz with a slow sway; bubbles on top since 12/16), flick down = warble on/off (5 Hz, +-3 ms pitch
   wobble); toggles, glide in 0.4 s / out 1 s (Hari, 12/14; chosen by ear from tools/effect_preview.py clips). Shake = echo while shaking, then
   2 s + 2x the shake length (shakes add up, max 10 s), 1 s fade; 0.4 s repeats (Hari).
   Since 12/16: repeats at 75 % and muffled (~1.8 kHz), song dips to 60 % meanwhile. Hari: "whatever", kept for now.

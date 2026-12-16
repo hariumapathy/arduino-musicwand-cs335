@@ -1,8 +1,8 @@
-// Plays songs from the microSD card: SONG1.WAV ... SONG9.WAV in the card's top folder.
+// Plays songs from the microSD card: SONG1.WAV ... SONG20.WAV in the card's top folder.
 // Each must be WAV, PCM signed 16-bit, mono, 8000 Hz (how to make one: docs/audio/SD_SONG_FORMAT.md).
 // Used only when built with -DSONG_SD; if no valid song is found, audio.cpp plays the built-in song instead.
 //
-// Decisions (Hari, 12/10): Arduino "SD" library; all valid SONG1..SONG9 are used (missing or wrong ones are
+// Decisions (Hari, 12/10): Arduino "SD" library; all valid SONG1..SONG20 are used (missing or wrong ones are
 // skipped, with the reason printed); the current song loops; nextSong()/previousSong() are called by the
 // NEXT / PREVIOUS buttons (src/controls, 12/11).
 //
@@ -14,11 +14,11 @@
 
 class SdSource : public SongSource {
  public:
-  static const int MAX_SONGS = 9;
+  static const int MAX_SONGS = 20;  // 9 until 12/16 (Hari); at most 31, the bits in skippedMask_
 
   explicit SdSource(int csPin) : cs_(csPin) {}
 
-  // Starts the card, checks SONG1..SONG9, opens the first valid one. False if the card or no valid song is found.
+  // Starts the card, checks SONG1..SONG20, opens the first valid one. False if the card or no valid song is found.
   bool begin() override;
 
   // Hands out samples from a 250 ms read-ahead buffer and refills it from the card. Loops at the song's end.
@@ -29,7 +29,7 @@ class SdSource : public SongSource {
   bool previousSong();
 
   int songCount() const { return count_; }
-  int currentSongNumber() const { return count_ ? numbers_[current_] : 0; }  // 1..9, as in the file name
+  int currentSongNumber() const { return count_ ? numbers_[current_] : 0; }  // 1..20, as in the file name
   uint32_t starvedSamples() const { return starved_; }  // samples the card did not deliver in time (should be 0)
 
   // One line for the Serial Monitor, e.g. "card OK; valid: SONG1 SONG2; skipped: SONG3" or "card not found".
@@ -47,13 +47,13 @@ class SdSource : public SongSource {
 
   int cs_;
   bool cardFound_ = false;
-  uint16_t skippedMask_ = 0;  // bit n set = SONGn.WAV exists but was skipped (wrong format)
+  uint32_t skippedMask_ = 0;  // bit n set = SONGn.WAV exists but was skipped (wrong format)
   struct SkipInfo {
     const char *why;  // short reason
     uint32_t rate;
     uint16_t channels, bits, format;  // 0 if the header was not read that far
   };
-  SkipInfo skips_[MAX_SONGS + 1] = {};  // indexed by song number 1..9
+  SkipInfo skips_[MAX_SONGS + 1] = {};  // indexed by song number 1..20
   int checking_ = 0;                    // song number being checked (for recording the reason)
   int count_ = 0;
   int current_ = 0;

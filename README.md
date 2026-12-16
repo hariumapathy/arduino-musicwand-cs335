@@ -11,7 +11,7 @@ audio over USB, see "Upload and listen").
 
 | Control | What it does |
 |---|---|
-| Flick up | Underwater on / off (muffled, slow sway); the next flick up turns it off |
+| Flick up | Underwater on / off (muffled, slow sway, bubbles); the next flick up turns it off |
 | Flick down | Warble on / off (comical pitch wobble); the next flick down turns it off |
 | Shake | Echo while shaking, then for 2 s + 2x the shake length, then it fades out |
 | Volume knob (A0) | Volume, from silent (left) to the song's normal level (right) |
@@ -35,6 +35,8 @@ scratchy, turn down the amp's trim knob and check its screw terminals.
 Add `-DSPEAKER_DEBUG` for the health lines every 5 s (speaker underruns, SD card, button states). No knob wired?
 Add `-DNO_KNOB`. Decisions and test results: [`docs/gesture/PROJECT_LOG.md`](docs/gesture/PROJECT_LOG.md).
 
+**How to compile and upload, step by step (setup, all flags, problems): [`docs/BUILD_AND_UPLOAD.md`](docs/BUILD_AND_UPLOAD.md).**
+
 ## One-time setup
 
 macOS (needs Homebrew):
@@ -52,6 +54,8 @@ Then on either system:
     arduino-cli core update-index
     arduino-cli core install arduino:mbed_nano
     arduino-cli lib install Arduino_BMI270_BMM150
+    arduino-cli lib install "Adafruit MCP4725"
+    arduino-cli lib install SD
 
 ## Upload and listen
 
@@ -100,7 +104,8 @@ NOT part of the wand program.
 | `src/audio/song_source.h` | audio | Common interface for anything that produces a song |
 | `src/audio/pcm_source.*`, `song_data.h` | audio | Plays the stored recording (default) |
 | `src/audio/midi_source.*`, `midi_data.h` | audio | Plays a MIDI tune on a small synth (`-DSONG_MIDI`) |
-| `src/audio/sd_source.*` | audio | Plays SONG1..SONG9.WAV from the microSD card (`-DSONG_SD`) |
+| `src/audio/sd_source.*` | audio | Plays SONG1..SONG20.WAV from the microSD card (`-DSONG_SD`) |
+| `src/audio/bubbles.h` | audio | Bubble sounds for the underwater effect |
 | `src/controls/controls.h`, `controls.cpp` | controls | Volume knob (A0) and NEXT / PREVIOUS song buttons (D2 / D3), read every loop |
 | `src/speaker/speaker.h`, `speaker.cpp` | audio | Where the sound goes: laptop over USB, MCP4725 DAC, or none |
 
@@ -112,6 +117,7 @@ NOT part of the wand program.
 | `tools/` | Recording, plotting and testing tools, `effect_preview.py` (hear effects on the laptop), `check_wav.py`, small test sketches ([`tools/README.md`](tools/README.md)) |
 | `sd_card/` | The songs (SONG1..4.WAV) to copy onto the microSD card |
 | `data/` | Recorded motion data used to tune and test the detector ([`data/README.md`](data/README.md)) |
+| `docs/BUILD_AND_UPLOAD.md` | How to compile and upload: setup, flags, troubleshooting |
 | `docs/gesture/` | Gesture side: how the detector works, decisions, project log ([start here](docs/gesture/README.md)) |
 | `docs/hardware/` | Parts, pins, wiring and code diagrams |
 | `docs/audio/` | Audio effect options (proposal) and how to make songs for the microSD card |
@@ -127,10 +133,11 @@ file needs editing, and flags can be combined inside the quotes.
 |-----------------------|--------------------------------------------------------|
 | `-DFAKE_GESTURES`     | Simulated flick up, flick down, shake, one every 3 s   |
 | `-DSPEAKER_OUTPUT=3`  | No sound; detected gestures are printed                |
+| `-DGESTURE_DEBUG`     | With `=3`: also print how the detector decides         |
 | `-DSONG_MIDI`         | Play the MIDI tune instead of the recording            |
 | `-DSPEAKER_OUTPUT=2`  | Sound through the wired DAC -> amp -> speaker; gesture names are printed |
 | `-DSPEAKER_DEBUG`     | With `=2`: every 5 s, print missed samples (`underruns`, should stay 0) |
-| `-DSONG_SD`           | Play SONG1..SONG9.WAV from the microSD card (built-in song if none); see `docs/audio/SD_SONG_FORMAT.md` |
+| `-DSONG_SD`           | Play SONG1..SONG20.WAV from the microSD card (built-in song if none); see `docs/audio/SD_SONG_FORMAT.md` |
 | `-DDAC_USE_LIBRARY`   | With `=2`: old, simpler DAC code via the Adafruit library (too slow: scratchy) |
 | `-DNO_KNOB`           | No volume knob wired: volume stays at the normal level (otherwise the loose A0 pin makes it jump) |
 

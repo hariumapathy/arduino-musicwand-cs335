@@ -12,6 +12,7 @@ The wand program is the `.ino` plus `src/` (since 12/11: `src/gesture`, `src/aud
 | `src/gesture/gesture.cpp` | gesture (Hari) | Detector. `gestureRead()` is called ~every 8 ms; must return in < 2 ms; no delay(); report each gesture once |
 | `src/gesture/gesture_fake.cpp` | gesture | `-DFAKE_GESTURES`: one simulated gesture every 3 s, for audio testing |
 | `src/audio/audio.h/.cpp`, `*_source.*`, `song_data.h`, `midi_*` | audio (Dylan) | Song playback (PCM recording, MIDI synth or SD card) and the effect per gesture (`audioOnGesture`) |
+| `src/audio/bubbles.h` | audio | Bubble sounds for the underwater effect |
 | `src/controls/controls.h/.cpp` | controls | Volume knob on A0, NEXT / PREVIOUS buttons on D2 / D3; polled every loop |
 | `src/speaker/speaker.h/.cpp` | audio | Output: `SPEAKER_LAPTOP` (USB stream), `SPEAKER_MCP4725` (DAC), `SPEAKER_NONE` (debug text) |
 | `arduino-musicwand-cs335.ino` | shared | Glue: gesture -> audioOnGesture, then render + write one 64-sample block per loop |
