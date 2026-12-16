@@ -36,7 +36,10 @@ static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ")
 
 // ---- Effect settings (the numbers to tune by ear) ----
 static const float SWITCH_FADE_MS = 20;  // fade out before and in after changing songs, so the switch never clicks
-static const float ECHO_LEVEL = 0.6f;  // how loud each repeat is compared with the sound before it
+// Echo "C" (Hari, 12/16: least scratchy, most noticeable): the song dips while the echo is on and each repeat is more muffled.
+static const float ECHO_LEVEL = 0.75f;      // how loud each repeat is compared with the sound before it (was 0.6)
+static const float ECHO_SONG_LEVEL = 0.6f;  // the song itself dips to this while the echo is fully on
+static const float ECHO_SOFTEN_HZ = 1800.0f;  // repeats lose the sound above about this, a bit more each time
 static const float RAMP = 0.01f;       // fraction of the gap closed per sample (~12 ms): avoids clicks
 
 static const size_t ECHO_SAMPLES = SPEAKER_RATE * 2 / 5;  // 0.4 s delay = 3200 samples = 6.4 KB
@@ -70,6 +73,7 @@ static const uint32_t ECHO_FADE_MS = 1000;
 static float volume = 1.0f, volumeTarget = 1.0f;  // volume creeps toward its target (set by the knob)
 static int switchRequest = 0;    // +1 next song, -1 previous song, 0 none
 static float switchGain = 1.0f;  // fades to 0 while a song switch is pending, then back to 1
+static float echoSoft = 0.0f;                      // memory of the filter that muffles the repeats
 static float echoGain = 0.0f, echoTarget = 0.0f;  // the echo level creeps toward its target; 0 = off
 static bool shakingNow = false;                    // between a Shake and its ShakeEnd
 static uint32_t echoAfterLeft = 0;                 // samples of echo still to come after the shaking stopped
@@ -197,6 +201,7 @@ void audioRender(int16_t *block) {
       echoTarget = 0.0f;
     }
   }
+  static const float ECHO_SOFTEN = 1.0f - expf(-2.0f * PI * ECHO_SOFTEN_HZ / SPEAKER_RATE);
   static const float ECHO_FADE_STEP = ECHO_LEVEL / (SPEAKER_RATE * ECHO_FADE_MS / 1000.0f);
 
   static const float SWITCH_STEP = 1.0f / (SPEAKER_RATE * SWITCH_FADE_MS / 1000.0f);
@@ -258,9 +263,11 @@ void audioRender(int16_t *block) {
       if (echoGain < 0.0f) echoGain = 0.0f;
     }
 
-    // Echo: add the output from 0.25 s ago, quieter. Storing the result feeds the echo back, so it repeats and fades.
+    // Echo: add the output from 0.4 s ago, quieter and muffled, and dip the song to make room for it. Storing the result feeds the echo back, so it repeats and fades.
     // The buffer keeps running while the echo is off (gain 0), so switching it on is click-free.
-    float mixed = block[i] + echoGain * past[pastPos];
+    echoSoft += (past[pastPos] - echoSoft) * ECHO_SOFTEN;
+    float songLevel = 1.0f - (1.0f - ECHO_SONG_LEVEL) * (echoGain / ECHO_LEVEL);
+    float mixed = songLevel * block[i] + echoGain * echoSoft;
     past[pastPos] = clip16(mixed);
     pastPos = (pastPos + 1) % ECHO_SAMPLES;
 

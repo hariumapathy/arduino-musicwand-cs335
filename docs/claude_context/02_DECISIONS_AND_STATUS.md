@@ -20,7 +20,8 @@
   song buttons on D2 / D3 (wrap around; 20 ms fade around a switch). Polled every loop, no interrupts.
 - Effects: flick up = underwater on/off (low-pass to 500 Hz with a slow sway), flick down = warble on/off (5 Hz, +-3 ms pitch
   wobble); toggles, glide in 0.4 s / out 1 s (Hari, 12/14; chosen by ear from tools/effect_preview.py clips). Shake = echo while shaking, then
-  2 s + 2x the shake length (shakes add up, max 10 s), 1 s fade; 0.4 s repeats at 60 % (Hari). Heard on the board.
+  2 s + 2x the shake length (shakes add up, max 10 s), 1 s fade; 0.4 s repeats (Hari).
+  Since 12/16: repeats at 75 % and muffled (~1.8 kHz), song dips to 60 % meanwhile. Hari: "whatever", kept for now.
 
 ## Detector (first draft, numbers NOT formally approved) - in `gesture.cpp`, `cfg` block
 - Flick: |gy| > 500 deg/s starts; wait 200 ms; direction = sign of biggest gy; must be bigger than biggest |gz|;
@@ -35,10 +36,10 @@ NOT yet validated: hard "other" motion (walking, arm swings, waving, twisting, t
   steps. Low-pass filter (1 kohm + 47 nF) being added 12/11, not yet heard. Voices suffer most at 8 kHz.
 - SD card works on the board (test songs and Hari's own song; 0 underruns after the one-read-per-pass fix).
 - Effects: shake echo (12/11) and flick underwater / warble (12/14) work on the board. Knob works; song buttons
-  read as always held (wiring, to be re-seated).
+  work since Hari rewired them (12/16).
 
 ## Next steps
-1. Re-seat the song buttons (they read as always held); knob works. Flick effects work on the board (12/14).
+1. Optional: make the shake echo more impressive (new version 12/16 is only OK, Hari); check the amp trim and wires for scratch.
 2. Listen with the low-pass filter; if voices still suffer, consider a higher sample rate (11-12 kHz, not decided).
 3. Record harder "other" motion and other people; adjust `cfg`; re-run the replay test.
 4. Tune the effect numbers at the top of `src/audio/audio.cpp` by ear if needed.

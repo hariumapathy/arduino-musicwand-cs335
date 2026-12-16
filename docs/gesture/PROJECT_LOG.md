@@ -360,3 +360,19 @@ Shared doc (parts, plan, decisions): https://claude.ai/artifact/LmHzDyMvvayX2FQ5
   (it opened on SONG4). Compiled; not yet checked on the board (board was unplugged).
 - README now starts with a 12/14 status section (what works, what does not, the demo build command). Wiring diagram
   marks the buttons as not working.
+
+## 12/16: song buttons work; shake echo sounds scratchy
+- Buttons: the fault was wiring; Hari rewired them. On the board both read "up" when not pressed, and a NEXT press switched
+  SONG2 -> SONG3. No PREVIOUS press happened in the recording (Hari reports both work).
+- Hari: the shake echo is scratchy and hard to tell from noise on the speaker. Cause NOT confirmed. Measured:
+  - 3 min recording with 6 shakes (1.3-3.6 s): 0 underruns and 0 bus errors during the shakes. The only gap was
+    962 samples (0.12 s) at the song switch, where the sound is faded out on purpose.
+  - Simulated firmware echo on SONG1-4: at most 0.006 % of samples clip; the echo makes the sound ~2 dB louder.
+  - The songs already peak at -2.1 to 0 dBFS, so normalizing them would gain almost nothing.
+- Suspects: amp overloading on the louder sound, or a loose wire while shaking. Echo variants rendered for Hari to
+  hear (A = now, B = song dips to 60 %, C = B + softer repeats); no firmware change yet.
+- Echo changed to variant C (Hari: "whatever minimizes scratchiness and makes the echo noticeable"; C recommended): the
+  song dips to 60 % while the echo is on, repeats are 75 % (was 60 %) and lose the sound above ~1.8 kHz. Timing is
+  unchanged. Simulated with the echo on for all of SONG1-4: 0 clipped samples, ~1 dB quieter than the song (the old echo
+  was ~2 dB louder). Uploaded; how it sounds on the speaker: Hari to report.
+- Hari on the new echo: "whatever, but idk how to improve it"; kept for now. The cause of the scratchiness is still not confirmed.

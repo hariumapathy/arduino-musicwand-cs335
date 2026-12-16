@@ -184,8 +184,8 @@ Unplug USB and batteries while wiring. Use the breadboard's long side rows as a 
 | 19 | knob left leg | GND row | black |
 | 20 | knob middle leg | Arduino A0 | any |
 | 21 | knob right leg | 3V3 row | red |
-| 22 | NEXT button (diagonal legs, across the middle gap) | D2 and GND row | any (**NOT working yet 12/14**: reads as always held) |
-| 23 | PREVIOUS button (same) | D3 and GND row | any (**NOT working yet 12/14**: same) |
+| 22 | NEXT button (diagonal legs, across the middle gap) | D2 and GND row | any (works, 12/16) |
+| 23 | PREVIOUS button (same) | D3 and GND row | any (works, 12/16) |
 
 The DAC and amp may need their header pins soldered first (press-fit pins do not make reliable contact).
 

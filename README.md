@@ -5,7 +5,7 @@ gestures and generates the audio itself: songs from a microSD card, played
 through a DAC, an amplifier and a small speaker (a laptop can also play the
 audio over USB, see "Upload and listen").
 
-## Status (12/14) - read this first
+## Status (12/16) - read this first
 
 **Works on the board:**
 
@@ -19,11 +19,12 @@ audio over USB, see "Upload and listen").
 Effects stack: underwater, warble and echo can all be on at once. Songs: `sd_card/SONG1..4.WAV` (copy them to the
 card). All effect numbers are named constants at the top of `src/audio/audio.cpp`.
 
-**Not working yet - next priority:** the NEXT / PREVIOUS song buttons (D2 / D3). Both always read as "held", so
-it is a wiring problem (the code ignores a button held at power-on, so the wand still starts on SONG1). How to wire
-them: the CONTROLS box in [`docs/hardware/diagrams/wiring_diagram.svg`](docs/hardware/diagrams/wiring_diagram.svg)
-and [`docs/hardware/HARDWARE_GUIDE.md`](docs/hardware/HARDWARE_GUIDE.md). Check with the `[controls]` line of the
-debug build: it must say `up` until a button is pressed.
+**Song buttons (12/16):** NEXT (D2) and PREVIOUS (D3) work since Hari rewired them. If a button ever reads `HELD` without
+being pressed (`[controls]` line of the debug build), its wiring is wrong: see the CONTROLS box in
+[`docs/hardware/diagrams/wiring_diagram.svg`](docs/hardware/diagrams/wiring_diagram.svg).
+
+**Open:** the shake echo is only OK on the speaker (Hari, 12/16, after a change to make it clearer). If it sounds
+scratchy, turn down the amp's trim knob and check its screw terminals.
 
 **Then:** tidy the physical device for the demo (Thu 12/17). Not yet heard: the low-pass filter (1 kOhm + 47 nF).
 
