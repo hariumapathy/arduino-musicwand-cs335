@@ -1,4 +1,5 @@
-// Built only with -DSONG_SD (the SD library is not compiled into the other builds).
+#include "song_source.h"
+
 #ifdef SONG_SD
 
 #include "sd_source.h"
@@ -8,7 +9,7 @@
 
 #include "../speaker/speaker.h"
 
-// Messages go to the Serial Monitor, except when the audio itself streams over USB (laptop mode).
+// No text in laptop mode, where USB carries the audio.
 #if SPEAKER_OUTPUT != SPEAKER_LAPTOP
 #define SD_PRINT(x) \
   do {              \
@@ -23,8 +24,7 @@
 static uint32_t readU32(const uint8_t *p) { return p[0] | (p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 static uint16_t readU16(const uint8_t *p) { return p[0] | (p[1] << 8); }
 
-// A WAV file is a list of labelled blocks ("chunks"): "RIFF....WAVE", then "fmt " (the format) and "data" (the
-// samples), possibly with others (e.g. "LIST" = tags) in between, which are skipped.
+// A WAV file is a list of chunks: "fmt " (the format) and "data" (the samples). Others, such as tags, are skipped.
 bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
   uint8_t h[12];
   if (f.read(h, 12) != 12 || memcmp(h, "RIFF", 4) != 0 || memcmp(h + 8, "WAVE", 4) != 0) {
@@ -48,7 +48,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
         SD_PRINT(name); SD_PRINT(": skipped, it is ");
         SD_PRINT(rate); SD_PRINT(" Hz, "); SD_PRINT(channels); SD_PRINT(" channel(s), ");
         SD_PRINT(bits); SD_PRINT("-bit, format "); SD_PRINT(format);
-        SD_PRINT("; need 8000 Hz, 1 channel, 16-bit, format 1 (PCM). See docs/audio/SD_SONG_FORMAT.md\n");
+        SD_PRINT("; need 8000 Hz, 1 channel, 16-bit, format 1 (PCM). See docs/SONGS.md\n");
         return false;
       }
       haveFormat = true;
@@ -114,12 +114,12 @@ bool SdSource::openSong(int index) {
   file_.seek(infos_[index].dataStart);
   left_ = infos_[index].dataBytes;
   bufHead_ = bufTail_ = 0;
-  refill(BUF_BYTES / 512);  // fill the whole read-ahead buffer before playing
+  refill(BUF_BYTES / 512);  // fill the whole buffer
   SD_PRINT("[sd] playing "); SD_PRINT(name); SD_PRINT("\n");
   return true;
 }
 
-// Reads from the card in 512-byte pieces (the card's own block size) while there is room, at most maxReads times.
+// Reads 512-byte pieces (the card's block size) while there is room, at most maxReads times.
 void SdSource::refill(int maxReads) {
   for (int r = 0; r < maxReads; r++) {
     uint32_t used = bufHead_ - bufTail_;
@@ -128,7 +128,7 @@ void SdSource::refill(int maxReads) {
     uint32_t at = bufHead_ & (BUF_BYTES - 1);
     uint32_t chunk = 512;
     if (chunk > BUF_BYTES - at) chunk = BUF_BYTES - at;  // stop at the buffer's end, wrap next time
-    if (left_ == 0) {  // end of the song: jump back to its first sample (loop)
+    if (left_ == 0) {  // end of the song: loop
       uint32_t t0 = micros();
       file_.seek(infos_[current_].dataStart);
       uint32_t dt = micros() - t0;
@@ -154,16 +154,15 @@ void SdSource::read(int16_t *out, size_t count) {
   }
   for (size_t i = 0; i < count; i++) {
     if (bufHead_ - bufTail_ >= 2) {
-      uint32_t at = bufTail_ & (BUF_BYTES - 1);  // 2-byte samples never straddle the end (all sizes are even)
+      uint32_t at = bufTail_ & (BUF_BYTES - 1);
       out[i] = (int16_t)(buf_[at] | (buf_[at + 1] << 8));
       bufTail_ += 2;
     } else {
-      out[i] = 0;  // card fell behind: silence for this sample
+      out[i] = 0;  // the card fell behind
       starved_++;
     }
   }
-  // 64 samples = 128 bytes used per call; one 512-byte read per call is 4x that, so it catches up after a hiccup.
-  // Only ONE read per call: a single read can take ~25 ms, and two in a row could empty the DAC's 32 ms line.
+  // Only one read per call: it can take ~25 ms, and two in a row could empty the speaker's 32 ms buffer.
   refill(1);
 }
 

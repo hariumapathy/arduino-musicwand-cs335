@@ -1,2 +1,2 @@
-# Shell scripts must keep Linux line endings, or they fail under WSL / macOS (Hari, 12/11)
+# Shell scripts need Linux line endings
 *.sh text eol=lf

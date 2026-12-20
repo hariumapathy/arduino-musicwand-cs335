@@ -1,4 +1,4 @@
-// A tiny hand-written MIDI file: the first two lines of "Twinkle, Twinkle"
+// Testing only (-DSONG_MIDI). A tiny hand-written MIDI file: the first two lines of "Twinkle, Twinkle"
 // (traditional, public domain), 8 s at 120 beats per minute.
 #pragma once
 #include <stdint.h>

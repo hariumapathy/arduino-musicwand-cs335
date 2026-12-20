@@ -1,7 +1,4 @@
-// Bubble sounds for the underwater effect (Hari, 12/16: more than just a muffled song).
-// One bubble = a short tone ("bloop") whose pitch slides up while it dies away. Bubbles come in little groups that
-// climb in pitch, at random times. start() plays a "plunge": a quick burst right when the effect turns on.
-// Plain C++ without Arduino calls, so exactly this code can also run on a laptop.
+// Bubble sounds for the underwater effect: short tones that slide up in pitch, in small groups at random times.
 #pragma once
 
 #include <math.h>
@@ -9,7 +6,7 @@
 
 class Bubbles {
  public:
-  // ---- Settings (the numbers to tune by ear) ----
+  // Settings (tune by ear)
   static constexpr float LEVEL = 10000.0f;       // loudest bubble, out of 32767
   static constexpr float LOW_HZ = 550.0f;        // a group starts between these two pitches...
   static constexpr float HIGH_HZ = 1000.0f;      // ...(the small speaker is weak below ~400 Hz)
@@ -22,14 +19,14 @@ class Bubbles {
 
   explicit Bubbles(float sampleRate) : rate_(sampleRate) {}
 
-  // Call when the effect turns on: the plunge starts at once.
+  // Call when the effect turns on: plays a burst right away.
   void start() {
     left_ = PLUNGE_BUBBLES;
     pitch_ = LOW_HZ;
     wait_ = 0;
   }
 
-  // The next sample. Call only while the effect is on or fading; multiply by the effect's amount (0..1).
+  // The next sample.
   float next() {
     if (wait_ > 0) {
       wait_--;
@@ -40,7 +37,7 @@ class Bubbles {
     for (Voice &v : voices_) {
       if (v.left == 0) continue;
       v.left--;
-      if (v.attack < 1.0f) v.attack += v.attackStep;  // ~8 ms fade-in: soft start
+      if (v.attack < 1.0f) v.attack += v.attackStep;
       v.phase += v.step;
       if (v.phase > 6.2831853f) v.phase -= 6.2831853f;
       v.step *= v.slide;
@@ -56,7 +53,7 @@ class Bubbles {
     float phase = 0, step = 0, slide = 1, amp = 0, decay = 1, attack = 0, attackStep = 0;
   };
 
-  float random01() {  // small random number generator (xorshift)
+  float random01() {  // xorshift
     seed_ ^= seed_ << 13;
     seed_ ^= seed_ >> 17;
     seed_ ^= seed_ << 5;
@@ -80,7 +77,7 @@ class Bubbles {
       v.amp = LEVEL * between(0.55f, 1.0f);
       v.decay = powf(0.05f, 1.0f / n);  // down to 5 % at the end
       v.attack = 0.0f;
-      v.attackStep = 1.0f / (0.008f * rate_);
+      v.attackStep = 1.0f / (0.008f * rate_);  // 8 ms fade-in
       break;
     }
     pitch_ *= STEP_UP;

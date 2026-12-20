@@ -3,6 +3,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// The wand plays songs from the microSD card. Testing only: -DSONG_BUILTIN plays just the recording stored in the
+// program, -DSONG_MIDI plays a small MIDI tune.
+#if !defined(SONG_SD) && !defined(SONG_BUILTIN) && !defined(SONG_MIDI)
+#define SONG_SD
+#endif
+
 class SongSource {
  public:
   static const uint32_t RATE = 8000;  // output samples per second, mono

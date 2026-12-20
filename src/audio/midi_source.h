@@ -1,4 +1,4 @@
-// Plays a Standard MIDI File (.mid) from memory on a small built-in synth.
+// Testing only (-DSONG_MIDI): plays a Standard MIDI File (.mid) from memory on a small built-in synth.
 //
 // Supported: formats 0 and 1, notes, velocity and tempo changes.
 // Ignored: instruments, sustain pedal, pitch bend and drums (channel 10).

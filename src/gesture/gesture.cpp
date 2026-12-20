@@ -1,34 +1,23 @@
-// GESTURE SIDE. Detects flick up, flick down and shake from the gyroscope.
+// Detects flick up, flick down and shake from the gyroscope (rotation speed in degrees per second).
+//   gy = up/down wrist rotation (flicks), gz = side-to-side rotation (shakes),
+//   with the board held so that its USB connector faces the user.
 //
-// How it works (the reasoning and measurements are in the project notes):
-//   - The gyroscope reports how fast the board is rotating, in degrees/second.
-//     gy = the up/down wrist rotation (flicks), gz = the side-to-side one (shakes).
-//   - Flick: gy goes past a threshold. We then WAIT a short time, so we see the
-//     whole flick and pick the direction from its biggest swing, and only then
-//     report it. After any gesture there is a cooldown, so the "return stroke"
-//     of a flick is not mistaken for a second flick.
-//   - Shake: several quick swings of gz that alternate in direction. We only
-//     report it once enough swings have been seen, and only once per burst.
-//   - Anything that doesn't clearly match (gentle motion, mixed motion) reports nothing.
-//
-// All the numbers a person may want to tune are in `cfg` right below.
-// They were chosen from recordings of 2 people, not proven.
-//
-// Debug text: build with -DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG to see every decision
-// printed over USB (see README.md, "Build flags").
+// Flick: gy passes a threshold. Wait a moment to see the whole flick, take the direction from its biggest swing,
+//        then ignore the hand swinging back (cooldown).
+// Shake: several quick gz swings that alternate in direction. Reported once at the start and once at the end.
 #include "gesture.h"
 
-#ifndef FAKE_GESTURES  // gesture_fake.cpp takes over when this is defined
+#ifndef FAKE_GESTURES  // otherwise gesture_fake.cpp is used
 
 #include <Arduino.h>
 #include <Arduino_BMI270_BMM150.h>
 #include <math.h>
 #include <stdint.h>
-#ifndef REPLAY_BUILD
-#include <Wire.h>  // I2C: the 2-wire bus the board uses to talk to its sensors
+#ifndef REPLAY_BUILD  // REPLAY_BUILD: a PC test that feeds recorded motion to this file
+#include <Wire.h>
 #endif
 
-// Debug text is only allowed when no audio is going over USB and -DGESTURE_DEBUG is set.
+// Testing only: -DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG prints every decision.
 #if defined(GESTURE_DEBUG)
 #include "../speaker/speaker.h"
 #if SPEAKER_OUTPUT == SPEAKER_NONE
@@ -36,39 +25,31 @@
 #endif
 #endif
 
+// Tuning numbers, chosen from 59 recordings of 2 people.
 namespace cfg {
-// ---- Flick (up/down) --------------------------------------------------------
-const float FLICK_START_DPS = 500;      // |gy| must pass this to start a flick
-const uint32_t FLICK_CONFIRM_MS = 200;  // wait this long before deciding (accuracy over speed)
-const uint32_t FLICK_COOLDOWN_MS = 500; // ignore everything this long after a flick
-// A flick is mostly an up/down rotation. If the side-to-side rotation (gz) is as big
-// as the up/down one, it is probably a shake, not a flick.
-const float FLICK_GY_OVER_GZ = 1.0f;
+const float FLICK_START_DPS = 500;       // |gy| must pass this to start a flick
+const uint32_t FLICK_CONFIRM_MS = 200;   // watch this long before deciding
+const uint32_t FLICK_COOLDOWN_MS = 500;  // ignore everything this long after a flick
+const float FLICK_GY_OVER_GZ = 1.0f;     // up/down must beat side-to-side by this factor
 
-// ---- Shake (side to side) ---------------------------------------------------
-const float SHAKE_SWING_DPS = 250;       // a swing counts if |gz| passes this
-const int SHAKE_SWINGS_NEEDED = 4;       // alternating swings required...
-const uint32_t SHAKE_WINDOW_MS = 600;    // ...within this time
-const uint32_t SHAKE_END_QUIET_MS = 500; // the burst is over after this long without a shake pattern
-const uint32_t SHAKE_COOLDOWN_MS = 300;  // ignore everything this long after a burst ends
-
-// Don't report a flick if a shake looks like it is about to be confirmed.
-const int SHAKE_FORMING_SWINGS = 3;
-
+const float SHAKE_SWING_DPS = 250;        // a swing counts if |gz| passes this
+const int SHAKE_SWINGS_NEEDED = 4;        // alternating swings required...
+const uint32_t SHAKE_WINDOW_MS = 600;     // ...within this time
+const uint32_t SHAKE_END_QUIET_MS = 500;  // the shake is over after this long without the pattern
+const uint32_t SHAKE_COOLDOWN_MS = 300;   // ignore everything this long after a shake
+const int SHAKE_FORMING_SWINGS = 3;       // drop a flick if this many alternating swings are already there
 }  // namespace cfg
 
-// ---- Small helper: remembers the last few gz swings ---------------------------
-// A "swing" is one stretch of time during which gz stays beyond +-SHAKE_SWING_DPS in one
-// direction. It is recorded (time of its biggest point, direction) when that stretch ends.
 namespace {
 
+// ---- Swing memory: one swing = gz staying beyond +-SHAKE_SWING_DPS in one direction ----
 const int MAX_SWINGS = 8;
 struct Swing {
-  uint32_t t;
+  uint32_t t;  // time of its biggest point
   int8_t dir;  // +1 or -1
 };
-Swing swings[MAX_SWINGS];
-int swingCount = 0;  // oldest first
+Swing swings[MAX_SWINGS];  // oldest first
+int swingCount = 0;
 
 int runDir = 0;  // direction of the swing in progress (0 = none)
 uint32_t runPeakT = 0;
@@ -82,13 +63,12 @@ void addSwing(uint32_t t, int dir) {
   swings[swingCount++] = {t, (int8_t)dir};
 }
 
-// Track gz swings. Call with every new sample.
 void trackGz(uint32_t now, float gz) {
   int dir = 0;
   if (gz > cfg::SHAKE_SWING_DPS) dir = 1;
   else if (gz < -cfg::SHAKE_SWING_DPS) dir = -1;
 
-  if (dir != runDir) {  // the swing in progress just ended (or a new one starts)
+  if (dir != runDir) {  // the swing in progress ended, or a new one starts
     if (runDir != 0) addSwing(runPeakT, runDir);
     runDir = dir;
     runPeakAbs = 0;
@@ -99,8 +79,7 @@ void trackGz(uint32_t now, float gz) {
   }
 }
 
-// How many alternating-direction swings happened in the last `windowMs`?
-// (Two swings in a row in the same direction count once.)
+// Direction changes in the last `windowMs`. Two swings in a row in the same direction count once.
 int alternatingSwings(uint32_t now, uint32_t windowMs) {
   int count = 0, last = 0;
   for (int i = 0; i < swingCount; i++) {
@@ -112,7 +91,6 @@ int alternatingSwings(uint32_t now, uint32_t windowMs) {
   return count;
 }
 
-// Time of the oldest swing in the last `windowMs` (the first swing of a shake being recognised now).
 uint32_t firstSwingTime(uint32_t now, uint32_t windowMs) {
   for (int i = 0; i < swingCount; i++) {
     if (now - swings[i].t <= windowMs) return swings[i].t;
@@ -120,35 +98,29 @@ uint32_t firstSwingTime(uint32_t now, uint32_t windowMs) {
   return now;
 }
 
-// ---- Detector state ---------------------------------------------------------
+// ---- Detector ----
 bool flickPending = false;
 uint32_t flickStartT = 0;
-float flickBestGy = 0;  // signed gy with the biggest size seen since the start
-float flickBestGz = 0;  // biggest |gz| seen since the start
+float flickBestGy = 0;  // biggest gy since the start, with its sign
+float flickBestGz = 0;  // biggest |gz| since the start
 
-bool shaking = false;  // inside a shake burst (already reported)
-uint32_t shakeStartT = 0;      // time of this burst's first swing
-uint32_t shakeLastSwingT = 0;  // time of its latest swing
+bool shaking = false;
+uint32_t shakeStartT = 0;      // first swing
+uint32_t shakeLastSwingT = 0;  // latest swing
 uint32_t lastShakePatternT = 0;
-uint32_t shakeDurationMs = 0;  // for the ShakeEnd report: first swing to last swing (Hari, 12/11)
-uint32_t quietUntil = 0;  // no detections before this time (cooldown)
+uint32_t shakeDurationMs = 0;
+uint32_t quietUntil = 0;  // cooldown: detect nothing before this time
 
-bool timeBefore(uint32_t now, uint32_t t) { return (int32_t)(now - t) < 0; }
+bool timeBefore(uint32_t now, uint32_t t) { return (int32_t)(now - t) < 0; }  // still right when millis() wraps
 
-// Hook for later: return false to ignore all gestures (for example, a button
-// that must be held). Always true for now.
-bool gestureEnabled() { return true; }
-
-// A short note about the last decision, so the debug build can print WHY something
-// happened. Filling these in costs almost nothing; they are only printed in debug builds.
-const char *note = nullptr;  // nullptr = nothing to say this sample
+// The last decision, for the debug build.
+const char *note = nullptr;
 float noteGy = 0, noteGz = 0;
 
-// Feed one new gyro sample. Returns the gesture to report (usually None).
+// Takes one new gyro sample. Returns the gesture to report (usually None).
 Gesture process(uint32_t now, float gy, float gz) {
   trackGz(now, gz);
 
-  // --- shake pattern check ---
   bool shakePattern =
       alternatingSwings(now, cfg::SHAKE_WINDOW_MS) >= cfg::SHAKE_SWINGS_NEEDED;
   Gesture out = Gesture::None;
@@ -157,7 +129,7 @@ Gesture process(uint32_t now, float gy, float gz) {
     flickPending = false;  // a shake is not a flick
     lastShakePatternT = now;
     if (swingCount > 0) shakeLastSwingT = swings[swingCount - 1].t;
-    if (!shaking) {  // first time in this burst: report it once
+    if (!shaking) {
       shaking = true;
       shakeStartT = firstSwingTime(now, cfg::SHAKE_WINDOW_MS);
       out = Gesture::Shake;
@@ -170,14 +142,13 @@ Gesture process(uint32_t now, float gy, float gz) {
     shaking = false;
     quietUntil = now + cfg::SHAKE_COOLDOWN_MS;
     shakeDurationMs = shakeLastSwingT - shakeStartT;
-    out = Gesture::ShakeEnd;  // reported once per burst, like Shake (12/11: the echo lasts longer after longer shakes)
+    out = Gesture::ShakeEnd;
     note = "shake burst over";
     noteGy = 0;
     noteGz = 0;
   }
   if (shaking || timeBefore(now, quietUntil)) return out;
 
-  // --- flick check ---
   if (!flickPending) {
     if (fabsf(gy) > cfg::FLICK_START_DPS) {
       flickPending = true;
@@ -191,7 +162,7 @@ Gesture process(uint32_t now, float gy, float gz) {
 
     if (now - flickStartT >= cfg::FLICK_CONFIRM_MS) {
       flickPending = false;
-      quietUntil = now + cfg::FLICK_COOLDOWN_MS;  // cooldown whether or not we report
+      quietUntil = now + cfg::FLICK_COOLDOWN_MS;  // whether or not a flick is reported
       bool upDownDominates = fabsf(flickBestGy) > cfg::FLICK_GY_OVER_GZ * flickBestGz;
       bool shakeForming =
           alternatingSwings(now, cfg::SHAKE_WINDOW_MS) >= cfg::SHAKE_FORMING_SWINGS;
@@ -210,10 +181,10 @@ Gesture process(uint32_t now, float gy, float gz) {
   return out;
 }
 
-// ---- Debug printing (only in debug builds) -------------------------------------
+// ---- Debug printing ----
 #if GDBG
-uint32_t worstReadUs = 0;  // slowest gestureRead() since the last status line
-uint32_t samples = 0;      // gyro samples since the last status line
+uint32_t worstReadUs = 0;  // since the last status line
+uint32_t samples = 0;      // since the last status line
 uint32_t lastReportMs = 0;
 bool wasConnected = false;
 
@@ -239,12 +210,10 @@ void debugPrint(uint32_t readUs, bool gotSample) {
   if (readUs > worstReadUs) worstReadUs = readUs;
   if (gotSample) samples++;
 
-  // Print the settings each time a serial monitor connects, so every log says
-  // which numbers were used.
   bool connected = (bool)Serial;
   if (connected && !wasConnected) printSettings();
   wasConnected = connected;
-  if (!connected) {  // nobody is listening: don't print (and never block)
+  if (!connected) {
     note = nullptr;
     return;
   }
@@ -278,47 +247,38 @@ void debugPrint(uint32_t readUs, bool gotSample) {
 }
 #endif
 
-// ---- Fast gyro read -----------------------------------------------------------
-// The IMU library is used to START the sensor (IMU.begin() does the hard setup).
-// For the reads we talk to the sensor chip ourselves, because the library's reads
-// are slow (~5 ms: it waits 450 us after every register read, and does 3 reads).
-// The audio needs gestureRead() to stay under ~2 ms. This read takes ~0.5 ms.
-//
-// The sensor (BMI270) is a chip on the board's internal I2C bus, called Wire1.
-// Its "registers" are numbered memory slots we can read:
-//   0x1D  INT_STATUS_1: bit 0x40 is 1 when a new gyro sample is ready (reading it resets it)
-//   0x12..0x17  the newest gyro sample: x, y, z, each 2 bytes, low byte first
-#ifndef REPLAY_BUILD  // on the PC replay test there is no I2C bus: use the stand-in IMU instead
-const uint8_t BMI270_ADDR = 0x68;      // the sensor's I2C address on this board
-const uint8_t REG_INT_STATUS_1 = 0x1D;
-const uint8_t REG_GYRO_DATA = 0x12;
+// ---- Sensor ----
+// The library starts the sensor, but its reads take ~5 ms, too slow next to 8 ms audio blocks.
+// So the gyro registers are read directly over the board's internal I2C bus (Wire1), in ~0.5 ms.
+#ifndef REPLAY_BUILD
+const uint8_t BMI270_ADDR = 0x68;
+const uint8_t REG_INT_STATUS_1 = 0x1D;  // GYRO_READY_BIT is set when a new sample is ready; reading clears it
 const uint8_t GYRO_READY_BIT = 0x40;
-const float RAW_PER_DPS = 16.384f;     // +-2000 dps range: 32768 raw units / 2000 dps
+const uint8_t REG_GYRO_DATA = 0x12;     // x, y, z: 2 bytes each, low byte first
+const float RAW_PER_DPS = 16.384f;      // +-2000 dps range
 
-// Read `count` bytes starting at register `reg`. Returns false on an I2C error.
 bool readRegisters(uint8_t reg, uint8_t *out, uint8_t count) {
-  Wire1.beginTransmission(BMI270_ADDR);  // "sensor, listen"
-  Wire1.write(reg);                      // "I want register reg"
+  Wire1.beginTransmission(BMI270_ADDR);
+  Wire1.write(reg);
   if (Wire1.endTransmission(false) != 0) return false;  // false = keep the bus for the read
-  if (Wire1.requestFrom(BMI270_ADDR, count) != count) return false;  // "send me count bytes"
+  if (Wire1.requestFrom(BMI270_ADDR, count) != count) return false;
   for (uint8_t i = 0; i < count; i++) out[i] = Wire1.read();
   return true;
 }
 
-// If a new gyro sample is ready, put it in gx, gy, gz (dps) and return true.
+// True if a new sample was ready.
 bool readGyroFast(float &gx, float &gy, float &gz) {
   uint8_t status;
   if (!readRegisters(REG_INT_STATUS_1, &status, 1)) return false;
-  if (!(status & GYRO_READY_BIT)) return false;  // no new sample yet
+  if (!(status & GYRO_READY_BIT)) return false;
 
   uint8_t b[6];
   if (!readRegisters(REG_GYRO_DATA, b, 6)) return false;
-  int16_t rawX = (int16_t)(b[0] | (b[1] << 8));  // glue low byte + high byte into one number
+  int16_t rawX = (int16_t)(b[0] | (b[1] << 8));
   int16_t rawY = (int16_t)(b[2] | (b[3] << 8));
   int16_t rawZ = (int16_t)(b[4] | (b[5] << 8));
 
-  // Same axis directions as the library uses on the Nano 33 BLE (so the recordings,
-  // which were made with the library, still match): the chip sits rotated on the board.
+  // The chip sits rotated on the board; these are the axis directions the library uses.
   gx = -rawY / RAW_PER_DPS;
   gy = -rawX / RAW_PER_DPS;
   gz = rawZ / RAW_PER_DPS;
@@ -327,7 +287,7 @@ bool readGyroFast(float &gx, float &gy, float &gz) {
 
 bool startSensor() {
   if (!IMU.begin()) return false;
-  Wire1.setClock(400000);  // 400 kHz I2C instead of 100 kHz (all sensors on Wire1 support it)
+  Wire1.setClock(400000);
   return true;
 }
 #else
@@ -342,7 +302,6 @@ bool startSensor() { return IMU.begin(); }
 }  // namespace
 
 bool gestureBegin() {
-  // Start from a clean slate (also lets the PC test replay many recordings in a row).
   swingCount = 0;
   runDir = 0;
   runPeakAbs = 0;
@@ -361,22 +320,19 @@ GestureEvent gestureRead() {
 #if GDBG
   uint32_t t0 = micros();
 #endif
-  GestureEvent event = {Gesture::None, 0 /*, 0.0f */};
+  GestureEvent event = {Gesture::None, 0};
   bool gotSample = false;
 
-  // Take at most one new sample per call, so this always returns quickly.
-  // (The sensor makes a new reading about every 10 ms; we are called every ~8 ms.)
-  float gx, gy, gz;  // degrees per second
+  // At most one sample per call. The sensor makes one about every 10 ms; we are called every ~8 ms.
+  float gx, gy, gz;
   if (readGyroFast(gx, gy, gz)) {
     gotSample = true;
-    if (gestureEnabled()) {
-      event.type = process(millis(), gy, gz);
-      if (event.type == Gesture::ShakeEnd) event.durationMs = shakeDurationMs;
-    }
+    event.type = process(millis(), gy, gz);
+    if (event.type == Gesture::ShakeEnd) event.durationMs = shakeDurationMs;
   }
 
 #if GDBG
-  debugPrint(micros() - t0, gotSample);  // time measured BEFORE printing
+  debugPrint(micros() - t0, gotSample);
 #else
   (void)gotSample;
 #endif
