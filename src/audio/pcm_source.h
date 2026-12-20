@@ -1,4 +1,4 @@
-// Plays raw 8 kHz, signed 16-bit, little-endian, mono samples from memory.
+// Plays raw 8 kHz, signed 16-bit, little-endian, mono samples from memory
 #pragma once
 #include "song_source.h"
 

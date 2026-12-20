@@ -1,10 +1,10 @@
 // Detects flick up, flick down and shake from the gyroscope (rotation speed in degrees per second).
 //   gy = up/down wrist rotation (flicks), gz = side-to-side rotation (shakes),
-//   with the board held so that its USB connector faces the user.
+//   with the board held so that its USB connector faces the user
 //
 // Flick: gy passes a threshold. Wait a moment to see the whole flick, take the direction from its biggest swing,
 //        then ignore the hand swinging back (cooldown).
-// Shake: several quick gz swings that alternate in direction. Reported once at the start and once at the end.
+// Shake: several quick gz swings that alternate in direction. Reported once at the start and once at the end (for elapsed time purposes)
 #include "gesture.h"
 
 #ifndef FAKE_GESTURES  // otherwise gesture_fake.cpp is used
@@ -17,7 +17,7 @@
 #include <Wire.h>
 #endif
 
-// Testing only: -DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG prints every decision.
+// Testing only: -DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG prints every decision
 #if defined(GESTURE_DEBUG)
 #include "../speaker/speaker.h"
 #if SPEAKER_OUTPUT == SPEAKER_NONE
@@ -25,7 +25,7 @@
 #endif
 #endif
 
-// Tuning numbers, chosen from 59 recordings of 2 people.
+// Tuning numbers (experimentally chosen based on plotted data of gyro)
 namespace cfg {
 const float FLICK_START_DPS = 500;       // |gy| must pass this to start a flick
 const uint32_t FLICK_CONFIRM_MS = 200;   // watch this long before deciding
@@ -33,7 +33,7 @@ const uint32_t FLICK_COOLDOWN_MS = 500;  // ignore everything this long after a 
 const float FLICK_GY_OVER_GZ = 1.0f;     // up/down must beat side-to-side by this factor
 
 const float SHAKE_SWING_DPS = 250;        // a swing counts if |gz| passes this
-const int SHAKE_SWINGS_NEEDED = 4;        // alternating swings required...
+const int SHAKE_SWINGS_NEEDED = 4;        // number of alternating swings required...
 const uint32_t SHAKE_WINDOW_MS = 600;     // ...within this time
 const uint32_t SHAKE_END_QUIET_MS = 500;  // the shake is over after this long without the pattern
 const uint32_t SHAKE_COOLDOWN_MS = 300;   // ignore everything this long after a shake
@@ -98,7 +98,7 @@ uint32_t firstSwingTime(uint32_t now, uint32_t windowMs) {
   return now;
 }
 
-// ---- Detector ----
+// detecting settings
 bool flickPending = false;
 uint32_t flickStartT = 0;
 float flickBestGy = 0;  // biggest gy since the start, with its sign
@@ -113,11 +113,11 @@ uint32_t quietUntil = 0;  // cooldown: detect nothing before this time
 
 bool timeBefore(uint32_t now, uint32_t t) { return (int32_t)(now - t) < 0; }  // still right when millis() wraps
 
-// The last decision, for the debug build.
+// The last decision, for the debug build
 const char *note = nullptr;
 float noteGy = 0, noteGz = 0;
 
-// Takes one new gyro sample. Returns the gesture to report (usually None).
+// Takes one new gyro sample. Returns the gesture to report (None if no gesture to report)
 Gesture process(uint32_t now, float gy, float gz) {
   trackGz(now, gz);
 
@@ -181,7 +181,7 @@ Gesture process(uint32_t now, float gy, float gz) {
   return out;
 }
 
-// ---- Debug printing ----
+// prints for debugging
 #if GDBG
 uint32_t worstReadUs = 0;  // since the last status line
 uint32_t samples = 0;      // since the last status line
@@ -247,9 +247,9 @@ void debugPrint(uint32_t readUs, bool gotSample) {
 }
 #endif
 
-// ---- Sensor ----
+// Sensor
 // The library starts the sensor, but its reads take ~5 ms, too slow next to 8 ms audio blocks.
-// So the gyro registers are read directly over the board's internal I2C bus (Wire1), in ~0.5 ms.
+// So the gyro registers are read directly over the board's internal I2C bus (Wire1)
 #ifndef REPLAY_BUILD
 const uint8_t BMI270_ADDR = 0x68;
 const uint8_t REG_INT_STATUS_1 = 0x1D;  // GYRO_READY_BIT is set when a new sample is ready; reading clears it
@@ -266,7 +266,7 @@ bool readRegisters(uint8_t reg, uint8_t *out, uint8_t count) {
   return true;
 }
 
-// True if a new sample was ready.
+// True if a new sample was ready
 bool readGyroFast(float &gx, float &gy, float &gz) {
   uint8_t status;
   if (!readRegisters(REG_INT_STATUS_1, &status, 1)) return false;
@@ -278,7 +278,7 @@ bool readGyroFast(float &gx, float &gy, float &gz) {
   int16_t rawY = (int16_t)(b[2] | (b[3] << 8));
   int16_t rawZ = (int16_t)(b[4] | (b[5] << 8));
 
-  // The chip sits rotated on the board; these are the axis directions the library uses.
+  // The chip sits rotated on the board; these are the axis directions the library uses
   gx = -rawY / RAW_PER_DPS;
   gy = -rawX / RAW_PER_DPS;
   gz = rawZ / RAW_PER_DPS;
@@ -323,7 +323,7 @@ GestureEvent gestureRead() {
   GestureEvent event = {Gesture::None, 0};
   bool gotSample = false;
 
-  // At most one sample per call. The sensor makes one about every 10 ms; we are called every ~8 ms.
+  // At most one sample per call. The sensor makes one about every 10 ms; we are called every ~8 ms
   float gx, gy, gz;
   if (readGyroFast(gx, gy, gz)) {
     gotSample = true;

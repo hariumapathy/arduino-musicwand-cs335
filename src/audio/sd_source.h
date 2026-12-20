@@ -1,6 +1,5 @@
 // Plays SONG1.WAV ... SONG20.WAV from the top folder of the microSD card (FAT32).
-// Format: WAV, PCM signed 16-bit, mono, 8000 Hz (see docs/SONGS.md). Missing or wrong files are skipped.
-// Wiring: SCLK D13, MISO D12, MOSI D11, CS D10, VCC 3V3, GND.
+// Format: WAV, PCM signed 16-bit, mono, 8000 Hz. Missing/wrong files are skipped.
 #pragma once
 #include <SD.h>
 
@@ -39,7 +38,7 @@ class SdSource : public SongSource {
 
   int cs_;
   bool cardFound_ = false;
-  uint32_t skippedMask_ = 0;  // bit n set = SONGn.WAV was skipped
+  uint32_t skippedMask_ = 0;  // bit n set = SONG#.WAV was skipped
   struct SkipInfo {
     const char *why;
     uint32_t rate;
@@ -49,12 +48,12 @@ class SdSource : public SongSource {
   int checking_ = 0;                    // song number being checked
   int count_ = 0;
   int current_ = 0;
-  uint8_t numbers_[MAX_SONGS];  // which SONGn files are valid, e.g. {1, 3, 4}
+  uint8_t numbers_[MAX_SONGS];  // which SONG# files are valid, e.g. {1, 3, 4}
   WavInfo infos_[MAX_SONGS];
   File file_;
   uint32_t left_ = 0;  // sample bytes left before the song loops
 
-  // Read-ahead buffer: 256 ms. The size must be a power of two.
+  // Read-ahead buffer: 256 ms; size must be a power of two.
   static const uint32_t BUF_BYTES = 4096;
   uint8_t buf_[BUF_BYTES];
   uint32_t bufHead_ = 0;  // where the next byte from the card goes

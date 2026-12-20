@@ -2,16 +2,16 @@
 
 static uint32_t nextUs = 0;
 
-// Wait until the next chunk of audio is due, then schedule the one after it.
+// Wait until the next chunk of audio is due, then schedule the one after it
 static void pace(uint32_t periodUs) {
   while ((int32_t)(micros() - nextUs) < 0) {
   }
-  // Far behind? Start over instead of rushing to catch up.
+  // if far behind, start over instead of rushing to catch up
   if (micros() - nextUs > 20000) nextUs = micros();
   nextUs += periodUs;
 }
 
-#if SPEAKER_OUTPUT == SPEAKER_LAPTOP  // testing only
+#if SPEAKER_OUTPUT == SPEAKER_LAPTOP  // for testing only
 
 void speakerBegin() {
   Serial.begin(115200);
@@ -19,7 +19,7 @@ void speakerBegin() {
 
 void speakerWrite(const int16_t *samples) {
   pace(SPEAKER_BLOCK * 1000000UL / SPEAKER_RATE);
-  if (Serial) {  // only send while the laptop is listening
+  if (Serial) {  // only send while laptop is listening
     Serial.write((const uint8_t *)samples, SPEAKER_BLOCK * sizeof(int16_t));
   }
 }
@@ -31,7 +31,7 @@ void speakerWrite(const int16_t *samples) {
 
 static Adafruit_MCP4725 dac;
 
-#ifdef DAC_USE_LIBRARY  // old version, no longer used: too slow for 8 kHz, so it sounds scratchy
+#ifdef DAC_USE_LIBRARY  // old version, no longer used: too slow, so it sounds scratchy
 
 void speakerBegin() {
   dac.begin(0x62);
@@ -98,12 +98,12 @@ static void onSampleTick() {
 }
 
 void speakerBegin() {
-  // The library finds the DAC and sets up pins A4/A5. 2048 = middle = silence.
+  // The library finds the DAC and sets up pins A4/A5. 2048 = middle = silence
   dac.begin(DAC_ADDR);
   Wire.setClock(400000);
   dac.setVoltage(2048, false);
 
-  // Then take over the same I2C block (keeping its pin settings) in the faster TWIM mode.
+  // Then take over the same I2C block (keeping its pin settings) in the faster TWIM mode
   NRF_TWIM_Type *twim = NRF_TWIM0;
   twim->ENABLE = 0;
   twim->INTENCLR = 0xFFFFFFFF;
@@ -114,11 +114,11 @@ void speakerBegin() {
   twim->EVENTS_ERROR = 0;
   twim->ENABLE = TWIM_ENABLE_ENABLE_Enabled;
 
-  // The DAC's 2-byte "fast mode" command: 0000 + top 4 bits, then the low 8 bits.
+  // The DAC's 2-byte "fast mode" command: 0000 + top 4 bits, then the low 8 bits
   txBytes[0] = (2048 >> 8) & 0x0F;
   txBytes[1] = 2048 & 0xFF;
 
-  // Timer 4 (unused by the Arduino core): an interrupt every 125 us.
+  // Timer 4 (unused by the Arduino core): an interrupt every 125 us
   NRF_TIMER4->TASKS_STOP = 1;
   NRF_TIMER4->TASKS_CLEAR = 1;
   NRF_TIMER4->MODE = TIMER_MODE_MODE_Timer;
@@ -130,7 +130,7 @@ void speakerBegin() {
   NVIC_SetVector(TIMER4_IRQn, (uint32_t)&onSampleTick);
   NVIC_SetPriority(TIMER4_IRQn, 2);
   NVIC_EnableIRQ(TIMER4_IRQn);
-  // The first speakerWrite() starts the timer.
+  // The first speakerWrite() starts the timer
 }
 
 void speakerWrite(const int16_t *samples) {
@@ -138,7 +138,7 @@ void speakerWrite(const int16_t *samples) {
     uint16_t value = (uint16_t)(samples[i] + 32768) >> 4;  // signed 16-bit -> 0..4095
     uint16_t next = (ringHead + 1) & (RING_SIZE - 1);
     while (next == ringTail) {
-    }  // full: wait for the timer to play a sample. This paces the whole loop.
+    }  // full: wait for the timer to play a sample; this paces the whole loop
     ring[ringHead][0] = (value >> 8) & 0x0F;
     ring[ringHead][1] = value & 0xFF;
     ringHead = next;
@@ -164,7 +164,7 @@ void speakerWrite(const int16_t *samples) {
 
 #endif  // DAC_USE_LIBRARY
 
-#elif SPEAKER_OUTPUT == SPEAKER_NONE  // testing only
+#elif SPEAKER_OUTPUT == SPEAKER_NONE  // for testing only
 
 void speakerBegin() {
   Serial.begin(115200);

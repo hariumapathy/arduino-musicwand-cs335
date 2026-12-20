@@ -48,7 +48,7 @@ bool SdSource::checkWav(File &f, WavInfo &info, const char *name) {
         SD_PRINT(name); SD_PRINT(": skipped, it is ");
         SD_PRINT(rate); SD_PRINT(" Hz, "); SD_PRINT(channels); SD_PRINT(" channel(s), ");
         SD_PRINT(bits); SD_PRINT("-bit, format "); SD_PRINT(format);
-        SD_PRINT("; need 8000 Hz, 1 channel, 16-bit, format 1 (PCM). See docs/SONGS.md\n");
+        SD_PRINT("; need 8000 Hz, 1 channel, 16-bit, format 1 (PCM). See docs/AUDIO_FILE_FORMATS.md\n");
         return false;
       }
       haveFormat = true;
@@ -83,7 +83,7 @@ bool SdSource::begin() {
     char name[16];
     snprintf(name, sizeof(name), "SONG%d.WAV", n);
     File f = SD.open(name);
-    if (!f) continue;  // gaps are fine
+    if (!f) continue;
     WavInfo info;
     checking_ = n;
     if (checkWav(f, info, name)) {
@@ -162,7 +162,6 @@ void SdSource::read(int16_t *out, size_t count) {
       starved_++;
     }
   }
-  // Only one read per call: it can take ~25 ms, and two in a row could empty the speaker's 32 ms buffer.
   refill(1);
 }
 

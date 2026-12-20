@@ -1,4 +1,4 @@
-// Testing only (-DFAKE_GESTURES): pretend gestures, one every 3 s, so audio can be tested without moving the wand.
+// For testing only, not used in final demo (-DFAKE_GESTURES): pretend gestures, one every 3 s, so audio can be tested without moving the wand
 #include "gesture.h"
 
 #ifdef FAKE_GESTURES

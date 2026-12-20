@@ -1,14 +1,14 @@
 // Loops a song and applies the gesture effects to each block of 64 samples:
-//   flick up   -> underwater on / off (muffled + slow sway + bubbles)
-//   flick down -> warble on / off (pitch wobble)
-//   shake      -> echo while shaking, then for 2 s + 2x the shake's length, then a fade
+//   flick up = underwater on / off (muffled audio + bubbles sound periodically)
+//   flick down = warble on / off (pitch wobble)
+//   shake side to side = echo while shaking, then for 2 s + 2x the shake's length, then fade back to normal audio
 #include "audio.h"
 
 #include "bubbles.h"
 #include "midi_source.h"
 #include "pcm_source.h"
 
-#ifdef SONG_MIDI  // testing only
+#ifdef SONG_MIDI  // For testing purposes only, not needed in the final code
 
 #include "midi_data.h"
 static MidiSource midiSong(midi_song, sizeof(midi_song));
@@ -23,7 +23,7 @@ const
 static PcmSource flashSong(song_raw, sizeof(song_raw));
 static SongSource *song = &flashSong;
 
-#ifdef SONG_SD  // the wand: SONG1.WAV ... SONG20.WAV from the microSD card
+#ifdef SONG_SD  // SONG1.WAV ... up to SONG20.WAV from the microSD card
 #include "sd_source.h"
 static SdSource sdSong(10);  // chip select on D10
 #endif
@@ -32,12 +32,12 @@ static SdSource sdSong(10);  // chip select on D10
 
 static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ");
 
-// ---- Settings (tune by ear) ----
+// constants for various settings
 static const float RAMP = 0.01f;         // share of the gap closed per sample (~12 ms): sudden changes would click
 static const float SWITCH_FADE_MS = 20;  // fade out and in around a song change
 
-static const float FX_ON_SECONDS = 0.4f;   // flick effects glide in...
-static const float FX_OFF_SECONDS = 1.0f;  // ...and out
+static const float FX_ON_SECONDS = 0.4f;   // flick effects glide in
+static const float FX_OFF_SECONDS = 1.0f;  // and out
 
 // Underwater: a low-pass filter whose cutoff glides from FILTER_TOP_HZ to UNDERWATER_HZ and sways around it.
 static const float FILTER_TOP_HZ = 3800.0f;
@@ -63,9 +63,9 @@ static const float ECHO_AFTER_FACTOR = 2.0f;
 static const uint32_t ECHO_AFTER_MAX_MS = 10000;  // ...shakes add up to at most this
 static const uint32_t ECHO_FADE_MS = 1000;
 
-// ---- State ----
+// variables for managing state
 static float volume = 1.0f, volumeTarget = 1.0f;
-static int switchRequest = 0;    // +1 next song, -1 previous song
+static int switchRequest = 0;    // +1 = next song; -1  = previous song
 static float switchGain = 1.0f;  // 0 = faded out for a song change
 static float echoSoft = 0.0f;    // filter memory
 static float echoGain = 0.0f, echoTarget = 0.0f;
@@ -75,7 +75,7 @@ static int16_t past[ECHO_SAMPLES];  // the last 0.4 s of output
 static size_t pastPos = 0;
 
 static bool underwaterOn = false, warbleOn = false;
-static float underwaterAmount = 0.0f, warbleAmount = 0.0f;      // 0 (off) .. 1 (on)
+static float underwaterAmount = 0.0f, warbleAmount = 0.0f;      // 0 = off to 1 = on
 static float lpB0 = 1, lpB1 = 0, lpB2 = 0, lpA1 = 0, lpA2 = 0;  // filter coefficients
 static float lpX1 = 0, lpX2 = 0, lpY1 = 0, lpY2 = 0;            // filter memory
 static Bubbles bubbles(SPEAKER_RATE);
@@ -91,7 +91,7 @@ static void audioSay(const char *text) {
 #endif
 }
 
-// Low-pass biquad filter with cutoff fc (Audio EQ Cookbook formulas).
+// Low-pass biquad filter with cutoff fc (Audio EQ Cookbook formulas)
 static void setLowPass(float fc) {
   float w0 = 2.0f * PI * fc / SPEAKER_RATE;
   float alpha = sinf(w0) / (2.0f * UNDERWATER_Q);
@@ -161,7 +161,7 @@ void audioOnControl(Control control) {
 
 void audioRender(int16_t *block) {
 #ifdef SONG_SD
-  // Opening a file can take tens of ms, so change songs only while the sound is faded out.
+  // Opening a file can take some time, so change songs only while the sound is faded out.
   if (switchRequest != 0 && switchGain <= 0.0f) {
     if (switchRequest > 0) sdSong.nextSong();
     else sdSong.previousSong();
@@ -201,7 +201,7 @@ void audioRender(int16_t *block) {
   static const float FX_ON_STEP = 1.0f / (SPEAKER_RATE * FX_ON_SECONDS);
   static const float FX_OFF_STEP = 1.0f / (SPEAKER_RATE * FX_OFF_SECONDS);
 
-  // Underwater: one new filter setting per block is smooth enough.
+  // Underwater
   swayPhase += 2.0f * PI * UNDERWATER_SWAY_HZ * SPEAKER_BLOCK / SPEAKER_RATE;
   if (swayPhase > 2.0f * PI) swayPhase -= 2.0f * PI;
   {
@@ -219,7 +219,7 @@ void audioRender(int16_t *block) {
 
     float x = block[i];
 
-    // Underwater. The filter always runs, so switching it in is seamless.
+    // Underwater
     float lp = lpB0 * x + lpB1 * lpX1 + lpB2 * lpX2 - lpA1 * lpY1 - lpA2 * lpY2;
     lpX2 = lpX1;
     lpX1 = x;
@@ -227,7 +227,7 @@ void audioRender(int16_t *block) {
     lpY1 = lp;
     if (underwaterAmount > 0.0f) x = lp * makeup + underwaterAmount * bubbles.next();
 
-    // Warble: read from a swinging position, in between two stored samples.
+    // Warble: read from a swinging position, between two stored samples.
     warbleLine[warblePos] = x;
     warblePhase += 2.0f * PI * WARBLE_HZ / SPEAKER_RATE;
     if (warblePhase > 2.0f * PI) warblePhase -= 2.0f * PI;
@@ -255,7 +255,7 @@ void audioRender(int16_t *block) {
       if (echoGain < 0.0f) echoGain = 0.0f;
     }
 
-    // Echo: mix in the output from 0.4 s ago. Storing the result makes it repeat and die away.
+    // Echo: mix in the output from 0.4 s ago. Storing the result makes it repeat and die away
     echoSoft += (past[pastPos] - echoSoft) * ECHO_SOFTEN;
     float songLevel = 1.0f - (1.0f - ECHO_SONG_LEVEL) * (echoGain / ECHO_LEVEL);
     float mixed = songLevel * block[i] + echoGain * echoSoft;

@@ -1,24 +1,17 @@
-# Upload the program to the board
-
-You only need to do this once: the board keeps the program when it is unplugged.
+# Upload code to Arduino microcontroller
 
 ## Option 1: Arduino IDE
 
-1. Get this repo. The folder must be called `arduino-musicwand-cs335`, like the `.ino` file. (A ZIP from GitHub adds
-   `-main` to the name: remove it.)
-2. Open `arduino-musicwand-cs335.ino` in the [Arduino IDE](https://www.arduino.cc/en/software).
-3. **Tools > Board > Boards Manager:** install **Arduino Mbed OS Nano Boards**.
-4. **Tools > Manage Libraries:** install these three. If it asks about dependencies, choose "Install all".
+1. This repo folder must be called `arduino-musicwand-cs335`, to match the `.ino` file.
+2. Open `arduino-musicwand-cs335.ino` in Arduino IDE.
+3. In the Boards Manager, install **Arduino Mbed OS Nano Boards** if it is not installed yet.
+4. If not installed yet, these are the Arduino libraries needed. If dependencies are required, install all of those as well:
+   - `Arduino_BMI270_BMM150`, for IMU
+   - `Adafruit MCP4725`, for Adafruit Digital to Analog Converter
+   - `SD`, for the microSD card library
+5. Select **Arduino Nano 33 BLE** and its port, then upload to the board once plugged in.
 
-   | Library | For |
-   |---|---|
-   | `Arduino_BMI270_BMM150` | the motion sensor |
-   | `Adafruit MCP4725` | the DAC, the chip that turns numbers into sound |
-   | `SD` | the microSD card |
-
-5. Plug the board in with a USB **data** cable. Choose **Arduino Nano 33 BLE** and its port at the top, then **Upload**.
-
-The first compile takes a few minutes. The wand starts playing a few seconds after the upload.
+The first compile might take some time. The wand starts playing right after the upload.
 
 ## Option 2: command line
 
@@ -39,22 +32,9 @@ arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> .
 Versions we used: arduino-cli 1.5.1, `arduino:mbed_nano` 4.6.0, Arduino_BMI270_BMM150 1.2.4, Adafruit MCP4725 2.0.2,
 SD 1.3.0.
 
-## Check that it works
+## Verify code upload via Serial Monitor
 
-Open the Serial Monitor at 115200 baud (or run `arduino-cli monitor -p <port> -c baudrate=115200`). It prints
-`flick up`, `flick down`, `shake`, the knob position and button presses. Close it before the next upload, because only
-one program can use the port.
-
-## If something goes wrong
-
-| What you see | What to do |
-|---|---|
-| `Failed uploading`, `No device found`, `Access is denied` | Wrong port, or another program has it open. Close every Serial Monitor. |
-| The board is not listed | Try another cable (some only charge). Then press the board's reset button twice quickly: the orange light pulses, and the port may have a new number. |
-| `SD.h` or `Adafruit_MCP4725.h: No such file or directory` | A library is missing. |
-| The speaker is silent | Turn the volume knob right. Check the amplifier's own small knob and its solder joints, then the wiring. |
-| Maple Leaf Rag plays instead of your songs | No card or no valid song was found. Upload with `-DSPEAKER_DEBUG` (below) to see why, and check [SONGS.md](SONGS.md). |
-| `sensor failed to start` | Unplug the board and plug it in again. |
+Open the Serial Monitor at 115200 baud to see output of any detected gestures along with additional information.
 
 ## Test flags (not needed for the wand)
 
@@ -65,14 +45,14 @@ They need the command line:
 arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> --build-property "compiler.cpp.extra_flags=-DSPEAKER_DEBUG" .
 ```
 
-Put several flags inside the same quotes, separated by spaces. A normal upload afterwards goes back to the finished wand.
+Put several flags inside the same quotes, separated by spaces. A normal upload afterwards goes back to the finished wand code.
 
 | Flag | What it does |
 |---|---|
 | `-DSPEAKER_DEBUG` | Prints the health of the speaker, the card (valid and skipped songs) and the buttons every 5 s |
 | `-DNO_KNOB` | For a wand without a volume knob: fixed normal volume |
 | `-DFAKE_GESTURES` | Pretend gestures, one every 3 s |
-| `-DSPEAKER_OUTPUT=1` | Sound through a laptop over USB. Run `tools/listen.py` (Windows) or `tools/listen.sh` (macOS) to hear it |
+| `-DSPEAKER_OUTPUT=1` | Sound through a laptop over USB. Run `tools/listen.py` to hear it |
 | `-DSPEAKER_OUTPUT=3` | No sound. Add `-DGESTURE_DEBUG` to print how each gesture was decided |
 | `-DSONG_BUILTIN` | Play only the built-in recording, ignoring the card |
 | `-DSONG_MIDI` | Play a small built-in MIDI tune |

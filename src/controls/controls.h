@@ -1,8 +1,5 @@
-// Volume knob and song buttons.
-//   knob (potentiometer): GND, A0 (middle leg), 3V3
-//   NEXT button:     D2 to GND   (internal pull-up, no resistor)
-//   PREVIOUS button: D3 to GND
-// No knob wired? Build with -DNO_KNOB, or the loose A0 pin makes the volume jump around.
+// Volume knob and next/previous buttons
+
 #pragma once
 
 enum class Control { None, NextSong, PreviousSong };

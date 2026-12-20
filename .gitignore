@@ -6,7 +6,7 @@
 *.bin
 *.map
 
-# Songs and downloads stay off GitHub
+# Keep possibly copyrighted songs out of Github repo
 *.WAV
 *.wav
 *.mp3

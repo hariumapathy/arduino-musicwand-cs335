@@ -1,7 +1,8 @@
-"""Use this computer as the wand's speaker. Ctrl+C stops.
+"""
+Use this computer as the wand's speaker. Ctrl+C to stop running the Python script.
 
-Setup:  py -m pip install pyserial sounddevice
-Usage:  py listen.py [port]      for example: py listen.py COM5
+Setup:  python -m pip install pyserial sounddevice
+Usage:  python listen.py [port]      for example: python listen.py COM5
 """
 import sys
 
@@ -22,7 +23,7 @@ def find_port():
 
 def main():
     port = sys.argv[1] if len(sys.argv) > 1 else find_port()
-    # Opening the port sets DTR, which tells the board to start sending.
+    # Opening the port sets DTR, which tells the board to start sending
     with serial.Serial(port, 115200, timeout=0.1) as board, sd.RawOutputStream(
         samplerate=RATE, channels=1, dtype="int16", latency=0.1
     ) as speaker:

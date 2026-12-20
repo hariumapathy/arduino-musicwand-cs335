@@ -1,34 +1,28 @@
-# Arduino SoundWand (CS335)
+# Arduino SoundWand (CS335, Fall 2026)
 
-A hand-held wand that changes the music it plays when you move it. An Arduino Nano 33 BLE Sense Rev2 detects the
-gestures with its built-in gyroscope, plays songs from a microSD card, and applies the effects itself. No laptop needed.
+## By: Dylan Sommer, Hari Umapathy
 
-By Dylan Sommer and Hari Umapathy, UMass Amherst, December 2026.
+A hand-held wand that applies audio effects via select gestures. An Arduino Nano 33 BLE Sense Rev2 detects the gestures with its built-in gyroscope, plays audio files read from a microSD card, and applies audio effects to the current audio playing.
 
-![The wand: volume knob on the left, song buttons on the right, hold it in the middle](docs/wand.jpg)
+![The wand photo as included in our demo day poster](docs/demo_day_poster_image.jpg)
 
 ## What it does
 
-| Control | Effect |
+| Control/Input | Effect/Behavior |
 |---|---|
-| Flick up | Underwater on / off: muffled music with bubbles |
-| Flick down | Warble on / off: a comical pitch wobble |
+| Flick up | Toggle underwater on / off: muffled music with bubbles |
+| Flick down | Toggle warble on / off: a comical pitch wobble |
 | Shake side to side | Echo while you shake, then for 2 s plus twice the shake's length (at most 10 s), then it fades out |
-| Volume knob | Silent (left) to the song's normal level (right) |
-| NEXT / PREVIOUS buttons | Change the song, wrapping around |
+| Volume knob | Blue potentiometer controls volume |
+| Next / Previous buttons | Changes to the next/previous audio file on the microSD card, with wraparound (currently up to 20 audio files are supported) |
 
-Effects can be on at the same time. Hold the wand level, components up, with the **USB connector facing you**: the
-gesture directions depend on this grip.
+Multiple effects can be active at the same time. Hold the wand level, components up, with the microcontroller USB connector facing you: the gestures depend on this orientation.
 
-## Build your own
+## General Notes/Documentation
 
-1. **Wire the parts:** [docs/HARDWARE.md](docs/HARDWARE.md) has the parts list and steps,
-   [docs/wiring_diagram.svg](docs/wiring_diagram.svg) shows every wire.
-2. **Put songs on the microSD card:** [docs/SONGS.md](docs/SONGS.md). Without a card, the wand plays a built-in
-   15-second recording.
-3. **Upload the program:** [docs/BUILD_AND_UPLOAD.md](docs/BUILD_AND_UPLOAD.md). Use the Arduino IDE's Upload button, or:
-
-       arduino-cli compile --upload -b arduino:mbed_nano:nano33ble -p <port> .
+1. Hardware & Wiring: [docs/HARDWARE.md](docs/HARDWARE.md), [docs/wiring_diagram.svg](docs/wiring_diagram.svg)
+2. microSD card audio file formats and steps: [docs/AUDIO_FILE_FORMATS.md](docs/AUDIO_FILE_FORMATS.md). Without any microSD card, the wand plays a simple built-in recording.
+3. Uploading code to the board: [docs/BUILD_AND_UPLOAD.md](docs/BUILD_AND_UPLOAD.md).
 
 ## How it works
 
@@ -48,7 +42,7 @@ The sound then goes DAC (numbers to voltage) -> low-pass filter -> amplifier -> 
 
 | Path | What it is |
 |---|---|
-| `arduino-musicwand-cs335.ino` | Setup and main loop |
+| `arduino-musicwand-cs335.ino` | Arduino sketch file, setup and main loop |
 | `src/gesture/gesture.*` | Gesture detection. The thresholds are at the top of `gesture.cpp` |
 | `src/audio/audio.*` | Song playback and effects. The effect settings are at the top of `audio.cpp` |
 | `src/audio/bubbles.h` | Bubble sounds for the underwater effect |
@@ -56,22 +50,17 @@ The sound then goes DAC (numbers to voltage) -> low-pass filter -> amplifier -> 
 | `src/audio/pcm_source.*`, `song_data.h` | The built-in recording, used when there is no card |
 | `src/controls/controls.*` | Volume knob and song buttons |
 | `src/speaker/speaker.*` | Sends the samples to the DAC |
-| `docs/` | Wiring, songs, and upload guides |
+| `docs/` | General documentation to get things running |
 
-**Only for testing, not needed for the wand:** `src/gesture/gesture_fake.cpp` (pretend gestures),
-`src/audio/midi_*` (a MIDI tune) and `tools/listen.*` (the laptop as the speaker). They are off unless you
-add a [build flag](docs/BUILD_AND_UPLOAD.md#test-flags-not-needed-for-the-wand).
+**Only for testing, not needed for the final code:** `src/gesture/gesture_fake.cpp` (pretend gestures),
+`src/audio/midi_*` (a MIDI tune) and `tools/listen.py` (the laptop as the speaker). They are off unless you
+add a [build flag](docs/BUILD_AND_UPLOAD.md).
 
-## Known limits
+## Limitations
 
-- The sound is like a small radio: 8000 samples per second and a small speaker. Voices suffer the most, and some
-  scratchiness remains, mainly at high volume.
-- A quick series of flick ups can sometimes register a stray flick down. Leave a short pause between flicks.
-- The gesture thresholds were set with recordings from two people. Vigorous movement that is not a gesture (walking,
-  waving) was not tested systematically.
+- The sound is like a small FM radio: 8000 samples per second and a small speaker. Voices suffer the most, and some scratchiness remains, mainly at high volume. External power to the amplifier (rather than the Arduino 3.3V), might be a good first fix.
 
 ## Credits
 
-The built-in recording is the start of Scott Joplin's "Maple Leaf Rag", played by the United States Air Force Band's
-Strolling Strings (public domain,
-[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Maple_Leaf_Rag_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3)).
+The built-in recording (only played when no microSD card or valid song is found; we used it during testing) is the start of Scott Joplin's "Maple Leaf Rag", played by the United States Air Force Band's
+Strolling Strings (https://commons.wikimedia.org/wiki/File:Maple_Leaf_Rag_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3).

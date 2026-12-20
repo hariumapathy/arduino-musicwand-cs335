@@ -6,7 +6,7 @@
 
 class Bubbles {
  public:
-  // Settings (tune by ear)
+  // constants for settings
   static constexpr float LEVEL = 10000.0f;       // loudest bubble, out of 32767
   static constexpr float LOW_HZ = 550.0f;        // a group starts between these two pitches...
   static constexpr float HIGH_HZ = 1000.0f;      // ...(the small speaker is weak below ~400 Hz)

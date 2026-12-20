@@ -1,2 +1,0 @@
-# Shell scripts need Linux line endings
-*.sh text eol=lf
