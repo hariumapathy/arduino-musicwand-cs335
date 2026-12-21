@@ -52,9 +52,8 @@ The sound then goes DAC (numbers to voltage) -> low-pass filter -> amplifier -> 
 | `src/speaker/speaker.*` | Sends the samples to the DAC |
 | `docs/` | General documentation to get things running |
 
-**Only for testing, not needed for the final code:** `src/gesture/gesture_fake.cpp` (pretend gestures),
-`src/audio/midi_*` (a MIDI tune) and `tools/listen.py` (the laptop as the speaker). They are off unless you
-add a [build flag](docs/BUILD_AND_UPLOAD.md).
+A few optional [test flags](docs/BUILD_AND_UPLOAD.md) print extra information for troubleshooting. They are off by default
+and not needed for the wand.
 
 ## Limitations
 

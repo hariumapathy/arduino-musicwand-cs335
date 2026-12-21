@@ -7,22 +7,12 @@
 // Shake: several quick gz swings that alternate in direction. Reported once at the start and once at the end (for elapsed time purposes)
 #include "gesture.h"
 
-#ifndef FAKE_GESTURES  // otherwise gesture_fake.cpp is used
-
 #include <Arduino.h>
 #include <Arduino_BMI270_BMM150.h>
 #include <math.h>
 #include <stdint.h>
 #ifndef REPLAY_BUILD  // REPLAY_BUILD: a PC test that feeds recorded motion to this file
 #include <Wire.h>
-#endif
-
-// Testing only: -DSPEAKER_OUTPUT=3 -DGESTURE_DEBUG prints every decision
-#if defined(GESTURE_DEBUG)
-#include "../speaker/speaker.h"
-#if SPEAKER_OUTPUT == SPEAKER_NONE
-#define GDBG 1
-#endif
 #endif
 
 // Tuning numbers (experimentally chosen based on plotted data of gyro)
@@ -113,10 +103,6 @@ uint32_t quietUntil = 0;  // cooldown: detect nothing before this time
 
 bool timeBefore(uint32_t now, uint32_t t) { return (int32_t)(now - t) < 0; }  // still right when millis() wraps
 
-// The last decision, for the debug build
-const char *note = nullptr;
-float noteGy = 0, noteGz = 0;
-
 // Takes one new gyro sample. Returns the gesture to report (None if no gesture to report)
 Gesture process(uint32_t now, float gy, float gz) {
   trackGz(now, gz);
@@ -133,9 +119,6 @@ Gesture process(uint32_t now, float gy, float gz) {
       shaking = true;
       shakeStartT = firstSwingTime(now, cfg::SHAKE_WINDOW_MS);
       out = Gesture::Shake;
-      note = "SHAKE (alternating side-to-side swings)";
-      noteGy = 0;
-      noteGz = 0;
     }
   }
   if (shaking && now - lastShakePatternT > cfg::SHAKE_END_QUIET_MS) {
@@ -143,9 +126,6 @@ Gesture process(uint32_t now, float gy, float gz) {
     quietUntil = now + cfg::SHAKE_COOLDOWN_MS;
     shakeDurationMs = shakeLastSwingT - shakeStartT;
     out = Gesture::ShakeEnd;
-    note = "shake burst over";
-    noteGy = 0;
-    noteGz = 0;
   }
   if (shaking || timeBefore(now, quietUntil)) return out;
 
@@ -166,86 +146,14 @@ Gesture process(uint32_t now, float gy, float gz) {
       bool upDownDominates = fabsf(flickBestGy) > cfg::FLICK_GY_OVER_GZ * flickBestGz;
       bool shakeForming =
           alternatingSwings(now, cfg::SHAKE_WINDOW_MS) >= cfg::SHAKE_FORMING_SWINGS;
-      noteGy = flickBestGy;
-      noteGz = flickBestGz;
+      // Otherwise ignored: the side-to-side turn was as big as up/down, or a shake was forming.
       if (upDownDominates && !shakeForming) {
         out = flickBestGy > 0 ? Gesture::FlickUp : Gesture::FlickDown;
-        note = flickBestGy > 0 ? "FLICK UP" : "FLICK DOWN";
-      } else if (!upDownDominates) {
-        note = "flick ignored: side-to-side turn was as big as up/down";
-      } else {
-        note = "flick ignored: a shake was forming";
       }
     }
   }
   return out;
 }
-
-// prints for debugging
-#if GDBG
-uint32_t worstReadUs = 0;  // since the last status line
-uint32_t samples = 0;      // since the last status line
-uint32_t lastReportMs = 0;
-bool wasConnected = false;
-
-void printSettings() {
-  Serial.println("  [gesture] detector settings:");
-  Serial.print("  [gesture]   flick: |gy| > ");
-  Serial.print(cfg::FLICK_START_DPS);
-  Serial.print(" dps, decide after ");
-  Serial.print(cfg::FLICK_CONFIRM_MS);
-  Serial.print(" ms, cooldown ");
-  Serial.print(cfg::FLICK_COOLDOWN_MS);
-  Serial.println(" ms");
-  Serial.print("  [gesture]   shake: ");
-  Serial.print((uint32_t)cfg::SHAKE_SWINGS_NEEDED);
-  Serial.print(" alternating swings beyond ");
-  Serial.print(cfg::SHAKE_SWING_DPS);
-  Serial.print(" dps within ");
-  Serial.print(cfg::SHAKE_WINDOW_MS);
-  Serial.println(" ms");
-}
-
-void debugPrint(uint32_t readUs, bool gotSample) {
-  if (readUs > worstReadUs) worstReadUs = readUs;
-  if (gotSample) samples++;
-
-  bool connected = (bool)Serial;
-  if (connected && !wasConnected) printSettings();
-  wasConnected = connected;
-  if (!connected) {
-    note = nullptr;
-    return;
-  }
-
-  if (note != nullptr) {
-    Serial.print("  [gesture] t=");
-    Serial.print(millis());
-    Serial.print(" ms  ");
-    Serial.print(note);
-    if (noteGy != 0 || noteGz != 0) {
-      Serial.print("  (biggest gy ");
-      Serial.print(noteGy);
-      Serial.print(", biggest |gz| ");
-      Serial.print(noteGz);
-      Serial.print(" dps)");
-    }
-    Serial.println("");
-    note = nullptr;
-  }
-
-  uint32_t now = millis();
-  if (now - lastReportMs >= 5000) {
-    Serial.print("  [gesture] status: slowest gestureRead ");
-    Serial.print(worstReadUs);
-    Serial.print(" us, gyro samples/s ");
-    Serial.println((float)samples * 1000.0f / (float)(now - lastReportMs));
-    lastReportMs = now;
-    worstReadUs = 0;
-    samples = 0;
-  }
-}
-#endif
 
 // Sensor
 // The library starts the sensor, but its reads take ~5 ms, too slow next to 8 ms audio blocks.
@@ -312,31 +220,17 @@ bool gestureBegin() {
   lastShakePatternT = 0;
   shakeDurationMs = 0;
   quietUntil = 0;
-  note = nullptr;
   return startSensor();
 }
 
 GestureEvent gestureRead() {
-#if GDBG
-  uint32_t t0 = micros();
-#endif
   GestureEvent event = {Gesture::None, 0};
-  bool gotSample = false;
 
   // At most one sample per call. The sensor makes one about every 10 ms; we are called every ~8 ms
   float gx, gy, gz;
   if (readGyroFast(gx, gy, gz)) {
-    gotSample = true;
     event.type = process(millis(), gy, gz);
     if (event.type == Gesture::ShakeEnd) event.durationMs = shakeDurationMs;
   }
-
-#if GDBG
-  debugPrint(micros() - t0, gotSample);
-#else
-  (void)gotSample;
-#endif
   return event;
 }
-
-#endif

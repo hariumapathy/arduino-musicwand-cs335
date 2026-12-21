@@ -4,16 +4,11 @@
 #include "src/gesture/gesture.h"
 #include "src/speaker/speaker.h"
 
-// Text over USB is allowed unless USB carries the audio (laptop test mode).
-#define CAN_PRINT (SPEAKER_OUTPUT != SPEAKER_LAPTOP)
-
 static int16_t block[SPEAKER_BLOCK];
 static bool sensorOk = false;
 
 void setup() {
-#if SPEAKER_OUTPUT == SPEAKER_MCP4725
-  Serial.begin(115200);  // the other modes do this in speakerBegin()
-#endif
+  Serial.begin(115200);
   speakerBegin();
   audioBegin();
   controlsBegin();
@@ -26,7 +21,6 @@ void loop() {
 
   if (event.type != Gesture::None) {
     audioOnGesture(event);
-#if CAN_PRINT
     if (Serial) {  // print only while a Serial Monitor is open, so nothing waits on USB
       const char *names[] = {"none", "flick up", "flick down", "shake", "shake ended"};  // same order as Gesture
       Serial.print(names[(int)event.type]);
@@ -37,14 +31,12 @@ void loop() {
       }
       Serial.println();
     }
-#endif
   }
 
   ControlsState controls = controlsRead();
   audioSetVolume(controls.volume);
   if (controls.button != Control::None) audioOnControl(controls.button);
 
-#if CAN_PRINT
   if (Serial) {
     if (controls.button != Control::None) {
       Serial.println(controls.button == Control::NextSong ? "button: next song" : "button: previous song");
@@ -73,7 +65,6 @@ void loop() {
     lastWarning = millis();
     Serial.println("sensor failed to start");
   }
-#endif
 
   audioRender(block);
   speakerWrite(block);

@@ -9,17 +9,10 @@
 
 #include "../speaker/speaker.h"
 
-// No text in laptop mode, where USB carries the audio.
-#if SPEAKER_OUTPUT != SPEAKER_LAPTOP
 #define SD_PRINT(x) \
   do {              \
     if (Serial) Serial.print(x); \
   } while (0)
-#else
-#define SD_PRINT(x) \
-  do {              \
-  } while (0)
-#endif
 
 static uint32_t readU32(const uint8_t *p) { return p[0] | (p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 static uint16_t readU16(const uint8_t *p) { return p[0] | (p[1] << 8); }

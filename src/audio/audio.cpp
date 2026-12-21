@@ -5,16 +5,7 @@
 #include "audio.h"
 
 #include "bubbles.h"
-#include "midi_source.h"
 #include "pcm_source.h"
-
-#ifdef SONG_MIDI  // For testing purposes only, not needed in the final code
-
-#include "midi_data.h"
-static MidiSource midiSong(midi_song, sizeof(midi_song));
-static SongSource *song = &midiSong;
-
-#else
 
 // The built-in recording: plays if there is no card or no valid song on it.
 // `const` (song_data.h has none) keeps the samples in flash; they do not fit in RAM.
@@ -26,8 +17,6 @@ static SongSource *song = &flashSong;
 #ifdef SONG_SD  // SONG1.WAV ... up to SONG20.WAV from the microSD card
 #include "sd_source.h"
 static SdSource sdSong(10);  // chip select on D10
-#endif
-
 #endif
 
 static_assert(SongSource::RATE == SPEAKER_RATE, "song and speaker rates differ");
@@ -84,11 +73,7 @@ static float warbleLine[WARBLE_SAMPLES];
 static size_t warblePos = 0;
 
 static void audioSay(const char *text) {
-#if SPEAKER_OUTPUT != SPEAKER_LAPTOP
   if (Serial) Serial.println(text);
-#else
-  (void)text;
-#endif
 }
 
 // Low-pass biquad filter with cutoff fc (Audio EQ Cookbook formulas)
@@ -169,7 +154,7 @@ void audioRender(int16_t *block) {
   }
 #endif
   song->read(block, SPEAKER_BLOCK);
-#if defined(SONG_SD) && defined(SPEAKER_DEBUG) && SPEAKER_OUTPUT != SPEAKER_LAPTOP
+#if defined(SONG_SD) && defined(SPEAKER_DEBUG)
   static uint32_t lastReport = 0;
   if (Serial && millis() - lastReport > 5000) {
     lastReport = millis();

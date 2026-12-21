@@ -1,51 +1,9 @@
 #include "speaker.h"
 
-static uint32_t nextUs = 0;
-
-// Wait until the next chunk of audio is due, then schedule the one after it
-static void pace(uint32_t periodUs) {
-  while ((int32_t)(micros() - nextUs) < 0) {
-  }
-  // if far behind, start over instead of rushing to catch up
-  if (micros() - nextUs > 20000) nextUs = micros();
-  nextUs += periodUs;
-}
-
-#if SPEAKER_OUTPUT == SPEAKER_LAPTOP  // for testing only
-
-void speakerBegin() {
-  Serial.begin(115200);
-}
-
-void speakerWrite(const int16_t *samples) {
-  pace(SPEAKER_BLOCK * 1000000UL / SPEAKER_RATE);
-  if (Serial) {  // only send while laptop is listening
-    Serial.write((const uint8_t *)samples, SPEAKER_BLOCK * sizeof(int16_t));
-  }
-}
-
-#elif SPEAKER_OUTPUT == SPEAKER_MCP4725
-
 #include <Adafruit_MCP4725.h>
 #include <Wire.h>
 
 static Adafruit_MCP4725 dac;
-
-#ifdef DAC_USE_LIBRARY  // old version, no longer used: too slow, so it sounds scratchy
-
-void speakerBegin() {
-  dac.begin(0x62);
-  Wire.setClock(400000);
-}
-
-void speakerWrite(const int16_t *samples) {
-  for (size_t i = 0; i < SPEAKER_BLOCK; i++) {
-    pace(1000000UL / SPEAKER_RATE);
-    dac.setVoltage((uint16_t)(samples[i] + 32768) >> 4, false, 400000);
-  }
-}
-
-#else  // the wand
 
 // At 8 kHz there are 125 us per sample, but one DAC write through the Arduino library takes ~190 us. So the chip's
 // I2C hardware (TWIM0, pins A4/A5) is driven directly:
@@ -161,19 +119,3 @@ void speakerWrite(const int16_t *samples) {
   }
 #endif
 }
-
-#endif  // DAC_USE_LIBRARY
-
-#elif SPEAKER_OUTPUT == SPEAKER_NONE  // for testing only
-
-void speakerBegin() {
-  Serial.begin(115200);
-}
-
-void speakerWrite(const int16_t *) {
-  pace(SPEAKER_BLOCK * 1000000UL / SPEAKER_RATE);
-}
-
-#else
-#error "Unknown SPEAKER_OUTPUT"
-#endif

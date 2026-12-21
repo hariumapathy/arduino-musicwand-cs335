@@ -1,16 +1,6 @@
-// Where the sound goes
-
+// Where the sound goes: MCP4725 DAC -> low-pass filter -> amplifier -> speaker
 #pragma once
 #include <Arduino.h>
-
-#define SPEAKER_LAPTOP 1   // testing only: stream samples over USB, play them with tools/listen.py
-#define SPEAKER_MCP4725 2  // the wired speaker: MCP4725 DAC -> amplifier -> speaker
-#define SPEAKER_NONE 3     // testing only: no sound
-
-// The wand's own speaker, unless a build flag such as -DSPEAKER_OUTPUT=1 is used
-#ifndef SPEAKER_OUTPUT
-#define SPEAKER_OUTPUT SPEAKER_MCP4725
-#endif
 
 // Audio format: mono, signed 16-bit
 const uint32_t SPEAKER_RATE = 8000;
